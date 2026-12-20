@@ -144,6 +144,11 @@
       "ctrl-a shift-k": "vim::ResizePaneUp",
       "ctrl-a shift-l": "vim::ResizePaneRight",
 
+      // nvim-genghis path shortcuts.
+      "ctrl-p": ["task::Spawn", { "task_name": "Copy path with tilde" }],
+      "ctrl-t": ["task::Spawn", { "task_name": "Copy relative path" }],
+      "ctrl-n": ["task::Spawn", { "task_name": "Copy filename" }],
+
       // Files, pickers and search.
       "space f w": "workspace::Save",
       "space f q": ["pane::CloseActiveItem", { "save_intent": "save_all" }],

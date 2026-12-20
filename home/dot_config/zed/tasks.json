@@ -1,5 +1,35 @@
 [
   {
+    "label": "Copy path with tilde",
+    "command": "sh",
+    "args": ["$HOME/.config/zed/copy-path.sh"],
+    "env": { "COPY_PATH": "$ZED_FILE" },
+    "reveal": "never",
+    "hide": "on_success",
+    "show_summary": false,
+    "show_command": false
+  },
+  {
+    "label": "Copy relative path",
+    "command": "sh",
+    "args": ["$HOME/.config/zed/copy-path.sh"],
+    "env": { "COPY_PATH": "$ZED_RELATIVE_FILE" },
+    "reveal": "never",
+    "hide": "on_success",
+    "show_summary": false,
+    "show_command": false
+  },
+  {
+    "label": "Copy filename",
+    "command": "sh",
+    "args": ["$HOME/.config/zed/copy-path.sh"],
+    "env": { "COPY_PATH": "$ZED_FILENAME" },
+    "reveal": "never",
+    "hide": "on_success",
+    "show_summary": false,
+    "show_command": false
+  },
+  {
     "label": "Lazygit",
     "command": "lazygit",
     "cwd": "$ZED_WORKTREE_ROOT",

@@ -19,8 +19,13 @@ Start in Vim normal mode. Press **Space** and pause for 300 ms to show the short
 
 ## Find and edit
 
+On saved files, the three copy shortcuts show a brief desktop notification with the text copied to the clipboard.
+
 | Keys | Action |
 | --- | --- |
+| `Ctrl-p` | Copy the current file path, shortening the home directory to `~` |
+| `Ctrl-t` | Copy the path relative to the project root |
+| `Ctrl-n` | Copy the filename with its extension |
 | `Space f f` / `Space f r` | Open the file finder, which includes recent files |
 | `Ctrl-j/k` in a picker | Move down / up |
 | `Ctrl-v` / `Ctrl-h` in the file finder | Open right / below |
