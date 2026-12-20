@@ -134,9 +134,16 @@ window-rule {
 }
 
 // Monkeytype opened in Helium (--app=https://monkeytype.com) gets the same
-// floating size as Keypunch. Helium gives --app windows their own app-id.
 window-rule {
     match app-id=r#"^chrome-monkeytype\.com"#
+    open-floating true
+    clip-to-geometry true
+    default-column-width { proportion 0.5; }
+    default-window-height { proportion 0.4; }
+}
+// floating size as Keypunch. Helium gives --app windows their own app-id.
+window-rule {
+    match app-id=r#"^chrome-mangosteen.abbes\.dev"#
     open-floating true
     clip-to-geometry true
     default-column-width { proportion 0.5; }

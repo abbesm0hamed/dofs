@@ -27,6 +27,7 @@
 
     // web apps
     Mod+M { spawn "helium" "--app=https://monkeytype.com"; } // Monkeytype (sized like Keypunch via rules.kdl)
+    Mod+Alt+M { spawn "helium" "--app=https://mangosteen.abbes.dev"; } // Monkeytype (sized like Keypunch via rules.kdl)
     Alt+Mod+C { spawn "gnome-calculator"; } // Calculator (opens floating via rules.kdl)
     Alt+M { spawn "helium" "--app=https://maps.google.com"; }
     Alt+A { spawn "helium" "--app=https://chatgpt.com"; }
