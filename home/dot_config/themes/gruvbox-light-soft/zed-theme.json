@@ -1,6 +1,7 @@
 {
   "icon_theme": "Zed (Default)",
   "vim_mode": true,
+  "which_key": { "enabled": true, "delay_ms": 300 },
   "ui_font_size": 14,
   "buffer_font_family": "JetBrains Mono",
   "theme": "Gruvbox Light Soft",

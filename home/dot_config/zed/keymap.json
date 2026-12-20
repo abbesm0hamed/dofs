@@ -1,213 +1,192 @@
 [
-    // ──────────────────────────────────────────────────────────────────
-    // OVERRIDE VimControl context — must match the default vim.json
-    // context to successfully override built-in vim keybindings
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "VimControl && !menu",
-        "bindings": {
-            // ── Jump to matching bracket — overrides vim::PushMark ─────
-            // mirrors % in nvim (m was PushMark by default)
-            "m": ["vim::Matching", { "match_quotes": true }],
-
-            // ── Jump anywhere with s — mirrors flash.nvim/leap ─────────
-            // Zed has no flash/leap built-in; vim::Search is the closest
-            // (opens an incremental search prompt like / but bound to s)
-            "s": "vim::Search"
-        }
-    },
-
-    // ──────────────────────────────────────────────────────────────────
-    // INSERT MODE
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "Editor && vim_mode == insert",
-        "bindings": {
-            // Exit insert mode — mirrors jk / ;; in nvim
-            "j k": "vim::NormalBefore",
-            "; ;": "vim::NormalBefore",
-
-            // Move lines — mirrors <A-j>/<A-k>
-            "alt-j": "editor::MoveLineDown",
-            "alt-k": "editor::MoveLineUp",
-
-            // Save — mirrors <C-s> mapped in all modes
-            "ctrl-s": "workspace::Save"
-        }
-    },
-
-    // ──────────────────────────────────────────────────────────────────
-    // NORMAL MODE
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "Editor && vim_mode == normal",
-        "bindings": {
-            // ── Save ──────────────────────────────────────────────────
-            "ctrl-s": "workspace::Save",
-            "space f w": "workspace::Save",
-            "space f q": "workspace::Save",
-
-            // ── Clear search highlight ────────────────────────────────
-            "escape": "editor::Cancel",
-
-            // ── Search navigation ─────────────────────────────────────
-            "n": "search::SelectNextMatch",
-            "N": "search::SelectPreviousMatch",
-
-            // ── Half-page scroll ──────────────────────────────────────
-            "ctrl-d": "editor::HalfPageDown",
-            "ctrl-u": "editor::HalfPageUp",
-
-            // ── Window / pane navigation ──────────────────────────────
-            "ctrl-h": "workspace::ActivatePaneLeft",
-            "ctrl-j": "workspace::ActivatePaneDown",
-            "ctrl-k": "workspace::ActivatePaneUp",
-            "ctrl-l": "workspace::ActivatePaneRight",
-
-            // ── Split management ──────────────────────────────────────
-            "space w w": "pane::ActivatePreviousItem",
-            "space w d": "pane::CloseActiveItem",
-            "space w -": "pane::SplitHorizontal",
-            "space w |": "pane::SplitVertical",
-            "space -": "pane::SplitHorizontal",
-            "space |": "pane::SplitVertical",
-            "space d w": "pane::CloseActiveItem",
-
-            // ── Buffer / tab management ───────────────────────────────
-            "space b d": "pane::CloseActiveItem",
-            "space b o": "pane::CloseInactiveItems",
-            "space b a": "pane::CloseAllItems",
-            "[ b": "pane::ActivatePreviousItem",
-            "] b": "pane::ActivateNextItem",
-
-            // ── Select / clipboard ────────────────────────────────────
-            // <leader>vv → select all
-            // <leader>ca → copy whole file (select all + copy as sequence)
-            // <leader>y / <leader>p → yank/paste
-            "space v v": "editor::SelectAll",
-            "space c a": ["action::Sequence", ["editor::SelectAll", "editor::Copy"]],
-            "space y": "editor::Copy",
-            "space p": "editor::Paste",
-
-            // ── Move lines ────────────────────────────────────────────
-            "alt-j": "editor::MoveLineDown",
-            "alt-k": "editor::MoveLineUp",
-
-            // ── File finder / picker ──────────────────────────────────
-            "space f f": "file_finder::Toggle",
-            "space f r": "file_finder::Toggle",
-            "space ,": "tab_switcher::Toggle",
-            "space f b": "tab_switcher::Toggle",
-            "space /": "workspace::NewSearch",
-            "space f s": "workspace::NewSearch",
-            "space :": "command_palette::Toggle",
-
-            // ── Buffer search ─────────────────────────────────────────
-            "space s b": "buffer_search::Deploy",
-
-            // ── LSP / code navigation ─────────────────────────────────
-            "g d": "editor::GoToDefinition",
-            "g D": "editor::GoToDeclaration",
-            "g i": "editor::GoToImplementation",
-            "g y": "editor::GoToTypeDefinition",
-            "g r": "editor::FindAllReferences",
-            "K": "editor::Hover",
-            "space r n": "editor::Rename",
-            "space l a": "editor::ToggleCodeActions",
-
-            // ── Symbols outline ───────────────────────────────────────
-            "space s S": "outline::Toggle",
-            "space o u": "outline::Toggle",
-
-            // ── Diagnostics navigation ────────────────────────────────
-            "[ d": "editor::GoToPreviousDiagnostic",
-            "] d": "editor::GoToDiagnostic",
-            "space s d": "diagnostics::Deploy",
-            "space t t": "diagnostics::Deploy",
-            "space t T": "diagnostics::DeployCurrentFile",
-
-            // ── Git ───────────────────────────────────────────────────
-            "space l g": "git_panel::ToggleFocus",
-            "space g s": "git_panel::ToggleFocus",
-            "space g c": "editor::ToggleGitBlame",
-            "[ h": "editor::GoToPreviousHunk",
-            "] h": "editor::GoToHunk",
-            "space h p": "editor::ToggleHunkDiff",
-            "space h r": "editor::RevertSelectedHunks",
-            "space h b": "editor::ToggleGitBlameInline",
-
-            // ── File explorer ─────────────────────────────────────────
-            "space f e": "project_panel::ToggleFocus",
-
-            // ── Terminal ──────────────────────────────────────────────
-            "space t e": "terminal_panel::ToggleFocus",
-
-            // ── Zen / centered layout ─────────────────────────────────
-            "space t z": "workspace::ToggleCenteredLayout",
-
-            // ── Format ───────────────────────────────────────────────
-            "space f p": "editor::Format",
-
-            // ── New file ──────────────────────────────────────────────
-            "space f n": "workspace::NewFile",
-
-            // ── Quit ─────────────────────────────────────────────────
-            "space q q": "zed::Quit",
-
-            // ── Jump history ─────────────────────────────────────────
-            "ctrl-o": "pane::GoBack",
-            "ctrl-i": "pane::GoForward"
-        }
-    },
-
-    // ──────────────────────────────────────────────────────────────────
-    // VISUAL MODE
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "Editor && vim_mode == visual",
-        "bindings": {
-            // Indent / outdent
-            ">": "editor::Indent",
-            "<": "editor::Outdent",
-
-            // Yank / paste
-            "space y": "editor::Copy",
-            "space p": "editor::Paste",
-
-            // Move lines
-            "alt-j": "editor::MoveLineDown",
-            "alt-k": "editor::MoveLineUp",
-
-            // Revert selected hunks
-            "space h r": "editor::RevertSelectedHunks",
-
-            // Grep word/selection
-            "space s w": "pane::DeploySearch"
-        }
-    },
-
-    // ──────────────────────────────────────────────────────────────────
-    // VISUAL LINE MODE
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "Editor && vim_mode == visual_line",
-        "bindings": {
-            ">": "editor::Indent",
-            "<": "editor::Outdent",
-            "alt-j": "editor::MoveLineDown",
-            "alt-k": "editor::MoveLineUp"
-        }
-    },
-
-    // ──────────────────────────────────────────────────────────────────
-    // WORKSPACE (global)
-    // ──────────────────────────────────────────────────────────────────
-    {
-        "context": "Workspace",
-        "bindings": {
-            // ── Terminal toggle ───────────────────────────────────────
-            // alt-/ works everywhere; ctrl-` from the default keymap still applies
-            "alt-/": "terminal_panel::ToggleFocus"
-        }
+  {
+    "context": "Workspace",
+    "bindings": {
+      "alt-/": "terminal_panel::Toggle"
     }
+  },
+  {
+    // Hide a visible terminal even when focus has returned to the editor.
+    "context": "Workspace && bottom_dock == TerminalPanel",
+    "bindings": {
+      "alt-/": "workspace::ToggleBottomDock"
+    }
+  },
+  {
+    // Clear inherited chords first so Ctrl-K and gr act immediately.
+    "context": "(Editor && mode == full && vim_mode == normal && !menu) || (Picker > Editor) || Terminal",
+    "bindings": {
+      "ctrl-k": null
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      "g r": null,
+      "ctrl-a": null
+    }
+  },
+  {
+    "context": "Editor && mode == full && (vim_mode == normal || vim_mode == visual) && !menu",
+    "bindings": {
+      "space": null
+    }
+  },
+  {
+    // Keep shell and tmux controls inside terminal tabs and docks.
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-a": ["terminal::SendKeystroke", "ctrl-a"],
+      "ctrl-h": ["terminal::SendKeystroke", "ctrl-h"],
+      "ctrl-j": ["terminal::SendKeystroke", "ctrl-j"],
+      "ctrl-k": ["terminal::SendKeystroke", "ctrl-k"],
+      "ctrl-l": ["terminal::SendKeystroke", "ctrl-l"],
+      "alt-/": "terminal_panel::Toggle"
+    }
+  },
+  {
+    "context": "Picker > Editor",
+    "bindings": {
+      "ctrl-j": "menu::SelectNext",
+      "ctrl-k": "menu::SelectPrevious"
+    }
+  },
+  {
+    "context": "FileFinder > Picker > Editor",
+    "bindings": {
+      "ctrl-v": "pane::SplitRight",
+      "ctrl-h": "pane::SplitDown"
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == insert",
+    "bindings": {
+      "j k": "vim::NormalBefore",
+      "; ;": "vim::NormalBefore"
+    }
+  },
+  {
+    "context": "Editor && mode == full && (vim_mode == normal || vim_mode == visual || vim_mode == insert)",
+    "bindings": {
+      "ctrl-s": "workspace::Save",
+      "alt-j": "editor::MoveLineDown",
+      "alt-k": "editor::MoveLineUp"
+    }
+  },
+  {
+    "context": "Editor && mode == full && VimControl && !menu && (vim_mode == normal || vim_mode == visual)",
+    "bindings": {
+      "m": ["vim::Matching", { "match_quotes": true }],
+      "s": "vim::HelixJumpToWord",
+      "space y": ["workspace::SendKeystrokes", "\" + y"],
+      "space p": ["workspace::SendKeystrokes", "\" + p"],
+      "space s w": "pane::DeploySearch",
+      "space h s": "git::ToggleStaged",
+      "space h r": "git::Restore",
+      "space h p": "editor::ToggleSelectedDiffHunks",
+      "[ h": "editor::GoToPreviousHunk",
+      "] h": "editor::GoToHunk"
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == visual && !menu",
+    "bindings": {
+      ">": "editor::Indent",
+      "<": "editor::Outdent"
+    }
+  },
+  {
+    "context": "Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      // Extend native Vim motions so counts and search direction still work.
+      "n": ["workspace::SendKeystrokes", "n z z"],
+      "shift-n": ["workspace::SendKeystrokes", "shift-n z z"],
+      "ctrl-d": ["workspace::SendKeystrokes", "ctrl-d z z"],
+      "ctrl-u": ["workspace::SendKeystrokes", "ctrl-u z z"],
+      "shift-q": "vim::ToggleRecord",
+      "space +": "vim::Increment",
+      "space v v": ["workspace::SendKeystrokes", "g g shift-v shift-g"],
+      "space c a": ["workspace::SendKeystrokes", "g g shift-v shift-g \" + y"],
+      "space shift-y": ["workspace::SendKeystrokes", "\" + y y"],
+
+      // Neovim splits and buffers.
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-left": "vim::ResizePaneLeft",
+      "ctrl-down": "vim::ResizePaneDown",
+      "ctrl-up": "vim::ResizePaneUp",
+      "ctrl-right": "vim::ResizePaneRight",
+      "space s e": "vim::ResetPaneSizes",
+      "space w w": "workspace::ActivatePreviousPane",
+      "space w d": "pane::CloseActiveItem",
+      "space d w": "pane::CloseActiveItem",
+      "space w -": "pane::SplitDown",
+      "space w |": "pane::SplitRight",
+      "space -": "pane::SplitDown",
+      "space |": "pane::SplitRight",
+      "space w m": "workspace::ToggleZoom",
+      "space b d": "pane::CloseActiveItem",
+      "space b o": "pane::CloseOtherItems",
+      "space b a": "pane::CloseAllItems",
+      "space b r": "pane::ReopenClosedItem",
+      "[ b": "pane::ActivatePreviousItem",
+      "] b": "pane::ActivateNextItem",
+
+      // tmux prefix. Double the prefix for the original Vim action.
+      "ctrl-a ctrl-a": "vim::Increment",
+      "ctrl-a |": "pane::SplitRight",
+      "ctrl-a -": "pane::SplitDown",
+      "ctrl-a m": "workspace::ToggleZoom",
+      "ctrl-a shift-h": "vim::ResizePaneLeft",
+      "ctrl-a shift-j": "vim::ResizePaneDown",
+      "ctrl-a shift-k": "vim::ResizePaneUp",
+      "ctrl-a shift-l": "vim::ResizePaneRight",
+
+      // Files, pickers and search.
+      "space f w": "workspace::Save",
+      "space f q": ["pane::CloseActiveItem", { "save_intent": "save_all" }],
+      "space f n": "workspace::NewFile",
+      "space f p": "editor::Format",
+      "space f e": "project_panel::ToggleFocus",
+      "space f f": "file_finder::Toggle",
+      "space f r": "file_finder::Toggle",
+      "space ,": "tab_switcher::Toggle",
+      "space f b": "tab_switcher::Toggle",
+      "space /": "pane::DeploySearch",
+      "space f s": "pane::DeploySearch",
+      "space s b": "buffer_search::Deploy",
+      "space s shift-s": "outline::Toggle",
+      "space o u": "outline::Toggle",
+      "space s a": "project_symbols::Toggle",
+      "space s shift-r": "workspace::ReopenLastPicker",
+      "space :": "command_palette::Toggle",
+      "space s k": "zed::OpenKeymap",
+      "space f c": "zed::OpenSettingsFile",
+      "space q p": "projects::OpenRecent",
+      "space q q": "zed::Quit",
+
+      // Keep Zed's Vim defaults for gd, gD, gy, K, [d, ]d and jump history.
+      "g i": "editor::GoToImplementation",
+      "g r": "editor::FindAllReferences",
+      "space r n": "editor::Rename",
+      "space l a": "editor::ToggleCodeActions",
+      "space s d": "diagnostics::Deploy",
+      "space t t": "diagnostics::Deploy",
+      "space t shift-t": "editor::GoToDiagnostic",
+
+      // Git and terminal tools. Task labels match tasks.json.
+      "space g s": "git_panel::ToggleFocus",
+      "space g d": "git::Diff",
+      "space h b": "git::Blame",
+      "space l g": ["task::Spawn", { "task_name": "Lazygit", "reveal_target": "center" }],
+      "space g c": ["task::Spawn", { "task_name": "Lazygit log", "reveal_target": "center" }],
+      "space g w": ["task::Spawn", { "task_name": "Hunk watch", "reveal_target": "center" }],
+      "space t e": "terminal_panel::ToggleFocus",
+      "space t n": "workspace::NewTerminal",
+      "space t r": "task::Spawn",
+      "space t z": "workspace::ToggleCenteredLayout"
+    }
+  }
 ]

@@ -1,0 +1,23 @@
+[
+  {
+    "label": "Lazygit",
+    "command": "lazygit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "hide": "on_success",
+    "show_summary": false
+  },
+  {
+    "label": "Lazygit log",
+    "command": "lazygit log",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "hide": "on_success",
+    "show_summary": false
+  },
+  {
+    "label": "Hunk watch",
+    "command": "hunk diff --watch",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "hide": "on_success",
+    "show_summary": false
+  }
+]
