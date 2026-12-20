@@ -33,6 +33,40 @@
     }
   },
   {
+    // The tree normally opens the selected file on Space.
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "space": null
+    }
+  },
+  {
+    // Vim binds Space f outside editors. Keep it as a prefix instead.
+    "context": "!Editor && !Terminal",
+    "bindings": {
+      "space f": null
+    }
+  },
+  {
+    "context": "(Editor && mode == full && vim_mode == normal && !menu) || (!Editor && !Terminal)",
+    "bindings": {
+      "space f e": "project_panel::Toggle",
+      "space f f": "file_finder::Toggle"
+    }
+  },
+  {
+    // Close the visible tree even after focus returns to the editor.
+    "context": "Workspace && left_dock == ProjectPanel > Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      "space f e": "workspace::ToggleLeftDock"
+    }
+  },
+  {
+    "context": "Workspace && right_dock == ProjectPanel > Editor && mode == full && vim_mode == normal && !menu",
+    "bindings": {
+      "space f e": "workspace::ToggleRightDock"
+    }
+  },
+  {
     // Keep shell and tmux controls inside terminal tabs and docks.
     "context": "Terminal",
     "bindings": {
@@ -154,8 +188,6 @@
       "space f q": ["pane::CloseActiveItem", { "save_intent": "save_all" }],
       "space f n": "workspace::NewFile",
       "space f p": "editor::Format",
-      "space f e": "project_panel::ToggleFocus",
-      "space f f": "file_finder::Toggle",
       "space f r": "file_finder::Toggle",
       "space ,": "tab_switcher::Toggle",
       "space f b": "tab_switcher::Toggle",

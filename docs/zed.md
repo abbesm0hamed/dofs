@@ -19,6 +19,8 @@ Start in Vim normal mode. Press **Space** and pause for 300 ms to show the short
 
 ## Find and edit
 
+In the editor or file tree, `Space f` waits for the next key. Press `f` again to open the finder. In the tree, use `Enter` to open the selected file.
+
 On saved files, the three copy shortcuts show a brief desktop notification with the text copied to the clipboard.
 
 | Keys | Action |
@@ -29,7 +31,8 @@ On saved files, the three copy shortcuts show a brief desktop notification with 
 | `Space f f` / `Space f r` | Open the file finder, which includes recent files |
 | `Ctrl-j/k` in a picker | Move down / up |
 | `Ctrl-v` / `Ctrl-h` in the file finder | Open right / below |
-| `Space f e` / `Space q p` | File tree / recent projects |
+| `Space f e` | Show or hide the file tree from the editor or tree |
+| `Space q p` | Recent projects |
 | `Space /` / `Space s w` | Project search / search from the word or selection |
 | `Space s b` / `Space s S` / `Space s a` | Search buffer / file outline / project symbols |
 | `Space :` / `Space s R` | Command palette / reopen last picker |
