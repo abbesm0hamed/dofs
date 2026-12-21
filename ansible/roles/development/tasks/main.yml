@@ -41,6 +41,35 @@
     state: present
   become: true
 
+- name: Install Tern and OMP installer dependencies
+  dnf:
+    name:
+      - openssl
+      - tar
+      - gzip
+    state: present
+  become: true
+
+- name: Install Tern
+  shell: |
+    set -o pipefail
+    curl -fsSL https://stencil.so/tern.sh | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_user_dir }}/.local/bin/tern"
+  async: 900
+  poll: 10
+
+- name: Install OMP
+  shell: |
+    set -o pipefail
+    curl -fsSL https://omp.sh/install | sh
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_user_dir }}/.local/bin/omp"
+  async: 900
+  poll: 10
+
 - name: Check if Zed is installed
   command: command -v zed
   register: zed_check
