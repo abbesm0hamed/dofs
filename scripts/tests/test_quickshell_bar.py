@@ -91,6 +91,16 @@ class IdleTests(unittest.TestCase):
 
 
 class BarTests(unittest.TestCase):
+    def test_tray_context_menus_have_widget_application_support(self):
+        entrypoint = (SHELL / "shell.qml").read_text()
+        self.assertIn(
+            "//@ pragma UseQApplication",
+            entrypoint.split("import Quickshell", 1)[0],
+        )
+        tray = (SHELL / "bar/Tray.qml").read_text()
+        self.assertIn("mouseButton === Qt.RightButton || modelData.onlyMenu", tray)
+        self.assertIn("modelData.display(root.panel, point.x, point.y)", tray)
+
     def test_sampler(self):
         spec = importlib.util.spec_from_file_location(
             "stats", SHELL / "services/system-stats.py"

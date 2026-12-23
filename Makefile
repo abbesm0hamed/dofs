@@ -1,4 +1,4 @@
-.PHONY: dotinit dotapply dotdiff bar-reload bar-apply setup install-packages cleanup-packages update
+.PHONY: dotinit dotapply dotdiff bar-reload bar-apply qs-refresh qs-restart setup install-packages cleanup-packages update
 
 DOTFILES_SOURCE := $(CURDIR)/home
 
@@ -16,6 +16,14 @@ bar-reload:
 
 bar-apply: dotapply
 	$(MAKE) bar-reload
+
+qs-restart: bar-reload
+
+qs-refresh:
+	chezmoi apply --recursive --source "$(DOTFILES_SOURCE)" \
+		"$(HOME)/.config/quickshell/dofs" \
+		"$(HOME)/.config/niri/scripts/quickshell-launcher.sh"
+	$(MAKE) qs-restart
 
 setup:
 	ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook ansible/playbook.yml -i ansible/inventory --ask-become-pass

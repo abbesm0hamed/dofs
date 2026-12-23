@@ -5,6 +5,13 @@ connected output.
 
 ## Deployment
 
+For routine Quickshell UI updates, run `make qs-refresh` from the repository
+root. It applies the whole `dofs` UI and its launcher script, then fully
+restarts the shell after deployment succeeds. It does not force-overwrite
+local changes or apply unrelated dotfiles. Use `make qs-restart` to restart
+already deployed files without applying anything.
+The separate `dofs-lock` lockscreen is intentionally not restarted.
+
 Run the following from the repository root. Development tests use isolated
 configurations and do not deploy to `~/.config`.
 
@@ -136,6 +143,13 @@ ordering and ignores unknown events. Disconnect clears stale state, marks the
 bar offline and reconnects with 0.5–30 second backoff; a healthy connection
 resets backoff. Workspace actions use a separate bounded Unix socket. The
 launcher's bounded focused-output query remains unchanged.
+
+Right-click a tray app icon to open its native context menu, then choose the
+app's **Quit/Exit** action to stop it running in the background (when provided
+by the app). Left-click and middle-click keep the app's normal activation
+actions. Native tray menus require the `UseQApplication` pragma in `shell.qml`;
+after first applying this change, fully restart the `dofs` Quickshell instance,
+since a live QML reload cannot change the application mode.
 
 Audio, media, battery, profiles, Bluetooth and tray use native APIs. One
 Python stdlib helper samples `/proc`, filesystem and backlight state every

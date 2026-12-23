@@ -1,3 +1,4 @@
+//@ pragma UseQApplication
 //@ pragma IconTheme Yaru
 import Quickshell
 import Quickshell.Io
