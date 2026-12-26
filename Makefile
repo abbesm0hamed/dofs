@@ -1,4 +1,4 @@
-.PHONY: dotinit dotapply dotdiff bar-reload bar-apply qs-refresh qs-restart setup install-packages cleanup-packages update
+.PHONY: dotinit dotapply dotdiff bar-reload bar-apply qs-refresh qs-restart setup install-packages cleanup-packages update specs
 
 DOTFILES_SOURCE := $(CURDIR)/home
 
@@ -36,3 +36,6 @@ cleanup-packages:
 
 update:
 	./scripts/maintenance/update-all.sh
+
+specs:
+	./scripts/maintenance/sysinfo.sh
