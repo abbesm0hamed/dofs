@@ -824,6 +824,7 @@ ShellRoot {
                 self.assertEqual(ipc("audio", "ping"), "ready")
                 self.assertFalse(json.loads(ipc("audio", "status"))["opened"])
                 self.assertEqual(ipc("bar", "ping"), "ready")
+                self.assertEqual(ipc("tailscale", "ping"), "ready")
                 first = wait_status(
                     lambda s: s["niri"]
                     and s["workspaces"]

@@ -47,7 +47,7 @@ configurations and do not deploy to `~/.config`.
    make bar-reload
    ```
 
-   Launcher, bar, audio, connectivity, notification and idle IPC readiness must succeed. This same idempotent wrapper
+   Launcher, bar, audio, connectivity, notification, tailscale and idle IPC readiness must succeed. This same idempotent wrapper
    runs at login. Restart the instance after a QML/IPC update; do not rely on
    hot reload to replace a live IPC API. Restart waits for the old instance to
    exit before launching its replacement; `make bar-apply` also waits until
@@ -109,6 +109,15 @@ indicators; `dofs update` calls it after updating.
 - Connectivity: native Bluetooth; click manager, right click adapter power.
   Network uses one shared, bounded nmcli snapshot every 10 seconds; click opens
   the connection editor. Device/connection details are in its tooltip.
+- Tailscale: one shared, bounded `tailscale status --json` snapshot every 10
+  seconds; click to connect/disconnect (or open the login URL when needed),
+  right click to copy the Tailscale IP, middle click to open `tailscale status`
+  in Ghostty. Tooltip shows state, DNS name/IPs, exit node, peer summary and
+  warnings. Uses Tailscale's own 3x3 dot logo: green connected-pattern dots
+  when up, the same pattern in red when disconnected, awaiting login or
+  approval, or unavailable, and loading frames while starting/stopping.
+  State changes fall back to `pkexec` when the user is not a Tailscale
+  operator. Hidden when the CLI is not installed.
 - Battery: native UPower, only shown for a present laptop battery; warning and
   charging colors, time/power tooltip. Click opens system controls.
 - Power profile: native daemon integration; click cycles supported profiles.
@@ -187,12 +196,16 @@ deploying the new lock commands. Install its PAM services first.
 Idle IPC: `qs -c dofs ipc call idle toggle`, `inhibited`, or `status`. The system
 controls menu uses this same API; toggling never starts or stops a daemon.
 
+Tailscale IPC: `qs -c dofs ipc call tailscale toggle`, `up`, `down`, `copy`,
+`refresh`, or `status`.
+
 The update cache lives at
 `${XDG_CACHE_HOME:-~/.cache}/quickshell/dofs/updates`.
 
 ```sh
 node scripts/tests/niri-state.test.cjs
 python3 -B -m unittest discover -s scripts/tests -p 'test_quickshell_bar.py' -v
+python3 -B -m unittest discover -s scripts/tests -p 'test_quickshell_tailscale.py' -v
 python3 -B scripts/tests/test_session_lock.py -v
 # Optional live Wayland tests: copied config, hidden panels, scripts disabled.
 DOFS_QML_TEST=1 python3 -B -m unittest discover -s scripts/tests -p 'test_quickshell_bar.py' -v

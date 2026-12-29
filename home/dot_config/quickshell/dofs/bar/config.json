@@ -5,5 +5,5 @@
   "iconSize": 11,
   "outputs": [],
   "showTitle": false,
-  "modules": ["visualizer", "media", "fingerprint", "updates", "tray", "monitoring", "brightness", "audio", "connectivity", "battery", "profile", "notifications", "idle", "power", "clock", "prayer"]
+  "modules": ["visualizer", "media", "fingerprint", "updates", "tray", "monitoring", "brightness", "audio", "connectivity", "tailscale", "battery", "profile", "notifications", "idle", "power", "clock", "prayer"]
 }

@@ -5,6 +5,7 @@ Rectangle {
     id: root
     required property var palette
     property string icon: ""
+    property Component iconComponent: null
     property int iconSize: fontSize
     property string text: ""
     property string tooltip: ""
@@ -24,8 +25,9 @@ Rectangle {
     property bool showTip: false
     signal clicked(int button)
     signal scrolled(int delta)
-    readonly property int contentSpacing: icon && text ? 3 : 0
-    readonly property real contentWidth: (icon ? iconSize : 0) + label.implicitWidth + contentSpacing
+    readonly property bool hasIcon: !!icon || iconComponent !== null
+    readonly property int contentSpacing: hasIcon && text ? 3 : 0
+    readonly property real contentWidth: (hasIcon ? iconSize : 0) + label.implicitWidth + contentSpacing
     readonly property color contentColor: hovered ? hoverForeground : foreground
     implicitHeight: parent ? parent.height : 24
     implicitWidth: Math.min(maximumWidth, Math.max(minimumWidth, contentWidth + padding * 2))
@@ -36,19 +38,30 @@ Rectangle {
         height: root.height
         width: Math.min(root.contentWidth, Math.max(0, root.width - root.padding * 2))
         spacing: root.contentSpacing
-        BarIcon {
-            id: symbol
-            visible: !!root.icon
+        Item {
+            id: iconSlot
+            visible: root.hasIcon
             width: visible ? root.iconSize : 0
             height: parent.height
-            glyph: root.icon
-            size: root.iconSize
-            fontFamily: root.fontFamily
-            color: root.contentColor
+            BarIcon {
+                anchors.fill: parent
+                visible: !!root.icon && root.iconComponent === null
+                glyph: root.icon
+                size: root.iconSize
+                fontFamily: root.fontFamily
+                color: root.contentColor
+            }
+            Loader {
+                anchors.centerIn: parent
+                visible: root.iconComponent !== null
+                width: visible ? root.iconSize : 0
+                height: width
+                sourceComponent: root.iconComponent
+            }
         }
         Text {
             id: label
-            width: Math.max(0, content.width - symbol.width - content.spacing)
+            width: Math.max(0, content.width - iconSlot.width - content.spacing)
             height: parent.height
             text: root.text
             textFormat: Text.PlainText

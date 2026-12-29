@@ -124,6 +124,20 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "tailscale"
+        function ping(): string { return "ready"; }
+        function toggle(): void { bar.service.tailscale.toggle(); }
+        function up(): void { bar.service.tailscale.up(); }
+        function down(): void { bar.service.tailscale.down(); }
+        function copy(): void { bar.service.tailscale.copyIp(); }
+        function refresh(): void { bar.service.tailscale.refresh(); }
+        function status(): string {
+            var service = bar.service.tailscale;
+            return JSON.stringify({value: service.value, busy: service.busy, error: service.error});
+        }
+    }
+
+    IpcHandler {
         target: "wallpaper"
         function ping(): string { return "ready"; }
         function open(): void { wallpaper.open(); }

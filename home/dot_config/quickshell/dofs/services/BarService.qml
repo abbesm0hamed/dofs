@@ -27,6 +27,7 @@ Scope {
     property alias updates: updates
     property alias prayer: prayer
     property alias network: network
+    property alias tailscale: tailscale
     property alias idle: idle
     readonly property bool testing: Quickshell.env("DOFS_BAR_TEST") === "1"
     function has(module) { return modules.indexOf(module) >= 0; }
@@ -87,5 +88,6 @@ Scope {
     // Quickshell has no NetworkManager API in the supported release. One shared
     // nmcli snapshot is sufficient; no connection subprocesses per widget.
     CommandStatus { id: network; enabled: !root.testing && root.has("connectivity"); command: ["nmcli", "--terse", "--fields", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"]; interval: 10000; json: false }
+    TailscaleService { id: tailscale; enabled: !root.testing && root.has("tailscale") }
     IdleService { id: idle; active: !root.testing }
 }
