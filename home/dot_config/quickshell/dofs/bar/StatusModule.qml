@@ -289,8 +289,8 @@ Row {
     Component {
         id: profile
         Button {
-            icon: PowerProfiles.profile === PowerProfile.PowerSaver ? "" : PowerProfiles.profile === PowerProfile.Performance ? "" : ""
-            foreground: PowerProfiles.profile === PowerProfile.PowerSaver ? root.palette.green : root.palette.accent
+            icon: PowerProfiles.profile === PowerProfile.PowerSaver ? "" : PowerProfiles.profile === PowerProfile.Performance ? "" : "󱎕"
+            foreground: PowerProfiles.profile === PowerProfile.PowerSaver ? root.palette.green : PowerProfiles.profile === PowerProfile.Performance ? root.palette.yellow : root.palette.red
             tooltip: "Power profile: " + (PowerProfiles.profile === PowerProfile.PowerSaver ? "power saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced") + "\nClick to cycle"
             onClicked: root.service.cycleProfile()
         }
