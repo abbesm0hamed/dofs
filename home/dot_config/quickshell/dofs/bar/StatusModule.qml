@@ -247,7 +247,9 @@ Row {
             iconComponent: Component {
                 TailscaleLogo {
                     loading: tailscaleButton.transitional
-                    activeColor: tailscaleButton.contentColor
+                    // Deepen the status dots on light bars so the pattern stands out.
+                    activeColor: root.palette.background.hslLightness > 0.5
+                        ? Qt.darker(tailscaleButton.contentColor, 1.55) : tailscaleButton.contentColor
                     inactiveColor: root.palette.muted
                     size: root.settings.iconSize
                 }
