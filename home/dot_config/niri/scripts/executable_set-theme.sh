@@ -85,7 +85,11 @@ apply_theme() {
     sync_file "zed-theme.json" "$ZED_OUT"
     sync_file "nvim-colorscheme.lua" "$NVIM_OUT"
     sync_file "tmux-theme.conf" "$TMUX_OUT"
-    sync_file "ghostty-theme" "$GHOSTTY_OUT"
+    if [ -f "$path/ghostty-theme" ]; then
+        sync_file "ghostty-theme" "$GHOSTTY_OUT"
+        # Reload open windows, skipping Ghostty processes without a reload handler.
+        pkill -USR2 --require-handler -u "$UID" -x ghostty || true
+    fi
 
     # Apply GTK theme if specified
     if [ -f "$path/gtk-theme.txt" ]; then
@@ -104,8 +108,6 @@ apply_theme() {
 
     # Save state early
     echo "$name" >"$STATE_FILE"
-
-    # Live-reload terminals if running
 
     # Resolve theme-specific wallpaper
     local wall=""
