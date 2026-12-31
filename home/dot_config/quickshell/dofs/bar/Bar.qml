@@ -8,6 +8,7 @@ PanelWindow {
     required property var service
     required property var palette
     required property var settings
+    required property var catalog
     required property bool shown
     property string configError: ""
     signal openEntry(string entry)
@@ -100,14 +101,11 @@ PanelWindow {
             height: right.height
             Repeater {
                 model: root.settings.modules
-                delegate: StatusModule {
+                delegate: Loader {
                     required property string modelData
-                    name: modelData
-                    service: root.service
-                    palette: root.palette
-                    settings: root.settings
-                    panel: root
-                    onOpenEntry: entry => root.openEntry(entry)
+                    readonly property var panel: root
+                    height: root.height
+                    sourceComponent: root.catalog[modelData]
                 }
             }
         }

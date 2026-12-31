@@ -129,8 +129,7 @@ indicators; `dofs update` calls it after updating.
 - Idle: click to toggle keep-awake using native Wayland inhibition. The icon
   changes immediately and a notification confirms automatic idle locking is
   enabled/disabled. All outputs and the system-controls menu share this state.
-- Power: the built-in launcher menu for lock, logout, suspend, reboot and shutdown;
-  also available with `Alt+L`. No separate logout-menu application is needed.
+- Power: the `Alt+L` sheet offers lock, logout, suspend, reboot and shutdown.
   Clock: minute-resolution local time and full-date tooltip.
   Prayer: location-aware calculation with cached results, five-minute alerts
   and external API requests.
@@ -140,20 +139,43 @@ Configure modules in `bar/config.json`. Scripts and menu providers live under
 
 ## Architecture and validation
 
-`BarHost.qml` owns settings, palette and **one** `BarService`. `Variants` owns
+`BarHost.qml` owns settings, the module catalog and **one** `BarService`. `Variants` owns
 one `PanelWindow` per eligible screen, including hotplug/removal. Panels use
 the top layer, reserve only their height and do not request keyboard focus.
-Theme colors watch `quickshell/dofs/bar/theme.json`. Each built-in theme has a
+`shell.qml` shares one `BarPalette` watcher for `quickshell/dofs/bar/theme.json`
+across the bar, dock and sheets. Each built-in theme has a
 dedicated `quickshell-theme.json`, copied by `set-theme.sh`; Matugen also writes
 the shell's JSON palette. Invalid palettes retain the last valid colors.
 Theme changes update the bar without restarting the shell.
+
+### Adding a module or sheet
+
+- **Bar widget:** Define a `Component` in `bar/ModuleCatalog.qml` and add its
+  id to `entries`. `Settings.qml` validates `config.json` against those keys.
+  Add the id to `config.json` where you want it displayed. Keep output-specific
+  UI state inside the component and shared data in `BarService`. For a widget
+  with its own behavior, see `TailscaleButton.qml`.
+- **Sheet:** Use `components/SheetHost.qml` as the root and give its
+  `SheetWindow` a `host` and unique `layerName`. Set `preferredWidth`,
+  `preferredHeight` (zero fills the height), and `initialFocus` as needed.
+  See `power/Panel.qml` for an example. Instantiate the host in `shell.qml`
+  with `controller: sheets` and add its entry id to `entries`. The bar toggles
+  the sheet and `qs -c dofs ipc call launcher openEntry <id>` opens it.
+  Existing sheets need no changes.
+- **Lifetime:** `SheetController` selects the focused output and owns the
+  active host. `SheetWindow` handles placement, keyboard focus, Escape and
+  outside clicks. Bind temporary work to `opened` or start a scan in
+  `onPreparing`. Keep persistent services and wallpaper surfaces outside the
+  window so switching sheets doesn't interrupt them.
+
+### Services
 
 Niri supplies its initial snapshot and subsequent updates through one
 `niri msg --json event-stream`. A pure reducer tolerates transient event
 ordering and ignores unknown events. Disconnect clears stale state, marks the
 bar offline and reconnects with 0.5–30 second backoff; a healthy connection
 resets backoff. Workspace actions use a separate bounded Unix socket. The
-launcher's bounded focused-output query remains unchanged.
+launcher and sheets share the same bounded focused-output query.
 
 Right-click a tray app icon to open its native context menu, then choose the
 app's **Quit/Exit** action to stop it running in the background (when provided

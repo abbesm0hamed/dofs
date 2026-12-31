@@ -40,7 +40,7 @@ Item {
             elide: Text.ElideRight
         }
     }
-    NotificationButton {
+    ActionButton {
         id: closeButton
         objectName: "controlCenterClose"
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }

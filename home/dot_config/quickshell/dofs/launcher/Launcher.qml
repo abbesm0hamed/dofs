@@ -6,16 +6,11 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "../theme"
-import "../services"
+import "../components"
 import "Search.js" as Search
 
-Scope {
+SheetHost {
     id: root
-    signal opening()
-
-    property bool opened: false
-    property bool surfaceReady: false
-    property var targetScreen: null
     property string errorMessage: ""
     property string configError: ""
     property string historyError: ""
@@ -37,31 +32,17 @@ Scope {
     readonly property var results: buildResults()
 
     Theme { id: theme }
-    NiriService {
-        id: niri
-        onFocusedOutput: name => {
-            root.targetScreen = Quickshell.screens.find(screen => screen.name === name)
-                || Quickshell.screens[0] || null;
-            root.surfaceReady = root.opened;
-            if (root.opened) Qt.callLater(() => search.forceActiveFocus());
-        }
-    }
-
-    function open() {
-        opening();
+    onSurfaceReadyChanged: if (surfaceReady) Qt.callLater(() => search.forceActiveFocus())
+    onOpenedChanged: if (!opened) { menuParent = null; menuLoading = false; }
+    onPreparing: {
         actionParent = null;
         menuParent = null;
         menuLoading = false;
         filter = "All";
         errorMessage = "";
         search.text = "";
-        opened = true;
         refreshHistory();
-        niri.requestFocusedOutput();
-        Qt.callLater(() => search.forceActiveFocus());
     }
-    function close() { opened = false; surfaceReady = false; menuParent = null; menuLoading = false; }
-    function toggle() { if (opened) close(); else open(); }
     function refreshHistory() {
         if (historyReader.running) historyReadAgain = true;
         else historyReader.running = true;
@@ -174,8 +155,7 @@ Scope {
     }
     function fail(message) {
         errorMessage = message;
-        opened = true;
-        niri.requestFocusedOutput();
+        if (!opened) controller.show(root);
     }
     function run(command, label, workingDirectory, appId, historyId) {
         errorMessage = "";
@@ -259,12 +239,6 @@ Scope {
     Connections {
         target: DesktopEntries.applications
         function onValuesChanged() { hiddenScanDelay.restart(); }
-    }
-    Connections {
-        target: Quickshell
-        function onScreensChanged() {
-            if (root.opened && Quickshell.screens.indexOf(root.targetScreen) < 0) root.close();
-        }
     }
     Timer {
         id: hiddenScanDelay

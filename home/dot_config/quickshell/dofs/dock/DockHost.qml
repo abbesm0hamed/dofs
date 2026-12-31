@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "../bar"
 
 Scope {
     id: root
@@ -14,7 +13,8 @@ Scope {
     property bool stateLoaded: false
     readonly property string statePath: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dofs/dock.json"
     property alias options: dockSettings.config
-    property alias paletteColors: colors.colors
+    required property var palette
+    readonly property var paletteColors: palette.colors
     readonly property string configError: dockSettings.error
 
     function persist() {
@@ -53,11 +53,10 @@ Scope {
     }
 
     DockSettings { id: dockSettings }
-    BarPalette { id: colors }
     Variants {
         model: Quickshell.screens.filter(s => !dockSettings.config.outputs.length || dockSettings.config.outputs.indexOf(s.name) >= 0)
         Dock {
-            palette: colors
+            palette: root.palette
             settings: dockSettings.config
             shown: root.stateLoaded && root.shown
         }

@@ -239,7 +239,7 @@ class BarTests(unittest.TestCase):
             )
 
     def test_active_shell_has_no_legacy_bar_dependencies(self):
-        files = [p for p in SHELL.rglob("*") if p.is_file()]
+        files = [p for p in SHELL.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
         files += [
             ROOT / p
             for p in (
@@ -684,6 +684,70 @@ ShellRoot {
                 selector.close()
             self.assertNotIn("WARN scene:", "".join(logs), "".join(logs))
 
+    def test_sheet_switching_and_output_removal(self):
+        # No layer surfaces: control the timing of focus replies and hotplug.
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / "components").symlink_to(SHELL / "components")
+            (path / "shell.qml").write_text("""import QtQuick
+import Quickshell
+import "components"
+ShellRoot {
+    QtObject {
+        id: query
+        property bool pending: false
+        signal focusedOutput(string name)
+        function requestFocusedOutput() { pending = true; }
+        function reply(name) { pending = false; focusedOutput(name); }
+    }
+    SheetController {
+        id: sheets
+        palette: ({})
+        barHeight: 24
+        niri: query
+        screens: [{name: "left"}, {name: "right"}]
+    }
+    SheetHost { id: themes; controller: sheets }
+    SheetHost { id: power; controller: sheets }
+    Timer {
+        running: true
+        interval: 1
+        onTriggered: {
+            try {
+                themes.open();
+                query.reply("left");
+                if (themes.targetScreen.name !== "left") throw Error("wrong output");
+                power.toggle();
+                themes.close();
+                if (themes.opened || !power.opened || power.surfaceReady) throw Error("ownership");
+                query.reply("right");
+                if (power.targetScreen.name !== "right") throw Error("stale output");
+                sheets.screens = [sheets.screens[0]];
+                if (power.opened || power.surfaceReady) throw Error("removed output");
+                themes.open();
+                power.open();
+                query.reply("left");
+                if (power.surfaceReady || !query.pending) throw Error("reused stale reply");
+                query.reply("");
+                if (power.targetScreen.name !== "left") throw Error("fallback output");
+                power.toggle();
+                themes.open();
+                themes.close();
+                query.reply("left");
+                if (sheets.active || sheets.targetScreen) throw Error("late reply reopened sheet");
+                console.warn("SHEETS_PASS");
+            } catch (error) { console.error(error); }
+            Qt.quit();
+        }
+    }
+}
+""")
+            result = subprocess.run(
+                ["qs", "-p", directory], capture_output=True, text=True, timeout=6,
+                env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+            )
+            self.assertIn("SHEETS_PASS", result.stdout + result.stderr)
+
     def test_hidden_shell_ipc_and_event_reconnect(self):
         # Copy the config to give this test its own Quickshell instance identity.
         # Never deploy files, show surfaces, run legacy scripts, or change focus.
@@ -707,7 +771,6 @@ ShellRoot {
             }
         }
     }
-    BarPalette { id: monitoringPalette }
     Item {
         id: monitoringFixture
         width: 800
@@ -717,13 +780,9 @@ ShellRoot {
             anchors.right: parent.right
             height: parent.height
             Item { id: beforeMetrics; width: 20; height: parent.height }
-            StatusModule {
+            Loader {
                 id: monitoringSample
-                name: "monitoring"
-                service: bar.service
-                palette: monitoringPalette
-                settings: bar.options
-                panel: null
+                sourceComponent: bar.catalog.monitoring
             }
             Item { id: afterMetrics; width: 20; height: parent.height }
         }
@@ -731,13 +790,12 @@ ShellRoot {
     IpcHandler {
         target: "monitoringTest"
         function state(): string {
-            var group = monitoringSample.children[0].item;
+            var group = monitoringSample.item;
             var drawer = group.children[0];
             var toggle = group.children[1];
             // Hidden fixtures have no rendered frame to polish Row layouts.
             drawer.children[0].forceLayout();
             group.forceLayout();
-            monitoringSample.forceLayout();
             monitoringLayout.forceLayout();
             return JSON.stringify({expanded: group.expanded, width: drawer.width,
                 fullWidth: drawer.children[0].width, enabled: drawer.enabled,
@@ -746,7 +804,7 @@ ShellRoot {
                 afterX: afterMetrics.mapToItem(monitoringFixture, 0, 0).x});
         }
         function click(button: string): void {
-            monitoringSample.children[0].item.children[1].clicked(button === "right" ? Qt.RightButton : Qt.LeftButton);
+            monitoringSample.item.children[1].clicked(button === "right" ? Qt.RightButton : Qt.LeftButton);
         }
     }
     IpcHandler {
@@ -899,6 +957,9 @@ ShellRoot {
                 # change the copied test config, never the user's config.
                 options_path = config / "bar/config.json"
                 options = json.loads(options_path.read_text())
+                options_path.write_text(json.dumps(dict(options, modules=["unknown-module"])))
+                invalid = wait_status(lambda s: bool(s["configError"]))
+                self.assertEqual(invalid["options"]["modules"], options["modules"])
                 options["height"] = 28
                 options["modules"] = ["clock", "audio"]
                 options_path.write_text(json.dumps(options))

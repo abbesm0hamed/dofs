@@ -163,11 +163,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('pulseaudio-utils', packages['dnf_packages'])
         self.assertNotIn('pavucontrol', packages['dnf_packages'])
         self.assertIn('pavucontrol', packages['dnf_absent_packages'])
-        for name in ['bar/StatusModule.qml', 'launcher/entries.jsonc']:
+        for name in ['bar/ModuleCatalog.qml', 'launcher/entries.jsonc']:
             self.assertNotIn('pavucontrol', (SHELL / name).read_text())
         shell = (SHELL / 'shell.qml').read_text()
         self.assertIn('target: "audio"', shell)
-        self.assertIn('else if (entry === "audio") audio.toggle()', shell)
+        self.assertIn('audio: audio', shell)
         self.assertIn('audio.close()', shell)
 
     def test_audio_controls_remain_square_and_refresh_does_not_interrupt_editing(self):
@@ -183,19 +183,21 @@ class QmlTests(unittest.TestCase):
     def test_hidden_panel_loads_all_tabs_with_live_audio_without_mutating_it(self):
         with tempfile.TemporaryDirectory(prefix='dofs-audio-test-') as temporary:
             directory = Path(temporary)
-            for name in ['audio', 'bar', 'notifications', 'services']:
+            for name in ['audio', 'bar', 'components', 'services']:
                 (directory / name).symlink_to(SHELL / name, target_is_directory=True)
             (directory / 'shell.qml').write_text('''import QtQuick
 import Quickshell
 import Quickshell.Io
 import "audio" as Audio
 import "bar"
-import "notifications" as Notifications
+import "components"
 ShellRoot {
     property var original: null
     Audio.Service { id: service; active: true }
     BarPalette { id: colors }
-    Notifications.PanelHeader {
+    SheetController { id: sheets; palette: colors; barHeight: 24; niri: null }
+    SheetHost { id: audioHost; controller: sheets }
+    PanelHeader {
         id: header
         palette: colors
         title: "A long control center title that must not move the close button"
@@ -204,10 +206,7 @@ ShellRoot {
     Audio.Panel {
         id: panel
         service: service
-        palette: colors
-        opened: false
-        targetScreen: Quickshell.screens[0]
-        barHeight: 24
+        host: audioHost
         tab: "output"
     }
     IpcHandler {

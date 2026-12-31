@@ -11,55 +11,44 @@ import "notifications" as Notifications
 import "wallpaper" as Wallpaper
 import "theme" as Themes
 import "power" as Power
+import "components"
 
 ShellRoot {
-    Launcher { id: launcher; onOpening: { notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); } }
-    DockHost { id: dock }
-    Connectivity.Host {
-        id: connectivity
-        barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); }
-    }
-    Audio.Host {
-        id: audio
-        barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); wallpaper.close(); themes.close(); power.close(); }
-    }
-    Notifications.Host {
-        id: notificationHost
+    id: shell
+    BarPalette { id: colors }
+    DockHost { id: dock; palette: colors }
+    SheetController {
+        id: sheets
+        palette: colors
         niri: bar.service.niri
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); }
     }
-    Wallpaper.Host {
-        id: wallpaper
-        barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); themes.close(); power.close(); }
-    }
-    Themes.Picker {
-        id: themes
-        barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); power.close(); }
-    }
-    Power.Panel {
-        id: power
-        barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); }
+    Launcher { id: launcher; controller: sheets }
+    Connectivity.Host { id: connectivity; controller: sheets }
+    Audio.Host { id: audio; controller: sheets }
+    Notifications.Host { id: notificationHost; controller: sheets }
+    Wallpaper.Host { id: wallpaper; controller: sheets }
+    Themes.Picker { id: themes; controller: sheets }
+    Power.Panel { id: power; controller: sheets }
+
+    readonly property var entries: ({
+        notifications: notificationHost, audio: audio, wallpapers: wallpaper,
+        themes: themes, power: power
+    })
+    function route(entry, toggle) {
+        if (entry === "network" || entry === "wifi") connectivity.open("wifi");
+        else if (entry === "bluetooth" || entry === "hotspot") connectivity.open(entry);
+        else if (Object.prototype.hasOwnProperty.call(entries, entry)) {
+            if (toggle) entries[entry].toggle();
+            else entries[entry].open();
+        } else if (entry) launcher.openEntry(entry);
+        else launcher.toggle();
     }
     BarHost {
         id: bar
+        palette: colors
         notifications: notificationHost.service
-        onOpenEntry: entry => {
-            if (entry === "network" || entry === "wifi") connectivity.open("wifi");
-            else if (entry === "bluetooth" || entry === "hotspot") connectivity.open(entry);
-            else if (entry === "notifications") notificationHost.toggle();
-            else if (entry === "audio") audio.toggle();
-            else if (entry === "wallpapers") wallpaper.toggle();
-            else if (entry === "themes") themes.toggle();
-            else if (entry === "power") power.toggle();
-            else if (entry) launcher.openEntry(entry);
-            else launcher.toggle();
-        }
+        onOpenEntry: entry => shell.route(entry, true)
     }
 
     IpcHandler {
@@ -82,14 +71,7 @@ ShellRoot {
         function open(): void { launcher.open(); }
         function toggle(): void { launcher.toggle(); }
         function close(): void { launcher.close(); }
-        function openEntry(id: string): void {
-            if (id === "notifications") notificationHost.open();
-            else if (id === "audio") audio.open("output");
-            else if (id === "wallpapers") wallpaper.open();
-            else if (id === "themes") themes.open();
-            else if (id === "power") power.open();
-            else launcher.openEntry(id);
-        }
+        function openEntry(id: string): void { shell.route(id, false); }
     }
 
     IpcHandler {

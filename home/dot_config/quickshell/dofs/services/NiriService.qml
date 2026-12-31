@@ -3,8 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "NiriState.js" as State
 
-// The launcher keeps its bounded on-demand focused-output query. Only the
-// bar's shared instance enables the event stream (never one per output).
+// The bar and sheet controller share this event stream and focus query.
 QtObject {
     id: root
     property bool watchEvents: false
@@ -73,8 +72,8 @@ QtObject {
     property Timer timeout: Timer {
         interval: 1500
         onTriggered: {
-            root.finish("");
             query.running = false;
+            root.finish("");
         }
     }
 

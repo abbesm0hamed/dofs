@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../notifications" as Notifications
+import "../components"
 
 Rectangle {
     id: root
@@ -45,7 +45,7 @@ Rectangle {
                     elide: Text.ElideRight
                 }
             }
-            Notifications.NotificationButton {
+            ActionButton {
                 palette: root.palette
                 visible: !root.stream
                 text: root.entry.default ? "Default" : "Set default"
@@ -53,7 +53,7 @@ Rectangle {
                 enabled: !root.service.busy && !root.entry.default
                 onClicked: root.service.update(root.entry, "default")
             }
-            Notifications.NotificationButton {
+            ActionButton {
                 palette: root.palette
                 text: root.entry.muted ? "Unmute" : "Mute"
                 active: root.entry.muted

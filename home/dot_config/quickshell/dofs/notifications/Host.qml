@@ -1,53 +1,20 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "../bar" as Bar
-import "../services"
+import "../components"
 
-Scope {
+SheetHost {
     id: root
-    required property var niri
-    property int barHeight: 24
-    property bool opened: false
-    property bool surfaceReady: false
-    property var targetScreen: null
     property alias service: notifications
     property alias options: notificationSettings.options
-    signal opening()
     readonly property bool testing: Quickshell.env("DOFS_BAR_TEST") === "1"
     readonly property string focusedOutput: {
-        var workspace = niri.state.workspaces.find(w => w.is_focused);
+        var workspace = controller.niri.state.workspaces.find(w => w.is_focused);
         return workspace ? workspace.output || "" : "";
     }
     Settings { id: notificationSettings }
-    Bar.BarPalette { id: colors }
     Service { id: notifications; settings: notificationSettings; centerOpen: root.opened; focusedOutput: root.focusedOutput }
-    NiriService {
-        id: focusQuery
-        onFocusedOutput: name => {
-            root.targetScreen = Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0] || null;
-            root.surfaceReady = root.opened;
-        }
-    }
-    function open() {
-        opening();
-        opened = true;
-        focusQuery.requestFocusedOutput();
-    }
-    function close() { opened = false; surfaceReady = false; }
-    function toggle() { if (opened) close(); else open(); }
-    Connections {
-        target: Quickshell
-        function onScreensChanged() { if (root.opened && Quickshell.screens.indexOf(root.targetScreen) < 0) root.close(); }
-    }
-    Center {
-        service: notifications
-        palette: colors
-        opened: root.opened && root.surfaceReady && !root.testing
-        targetScreen: root.targetScreen
-        barHeight: root.barHeight
-        onCloseRequested: root.close()
-    }
+    Center { host: root; service: notifications; visible: opened && !root.testing }
     Variants {
         model: Quickshell.screens
         PanelWindow {
@@ -82,7 +49,7 @@ Scope {
                         height: implicitHeight
                         entry: modelData.entry
                         service: notifications
-                        palette: colors
+                        palette: root.palette
                         toast: true
                         onOpenCenter: root.open()
                     }

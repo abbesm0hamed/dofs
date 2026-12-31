@@ -1,4 +1,5 @@
 import QtQuick
+import "../components"
 import QtQuick.Controls
 
 Item {
@@ -65,7 +66,7 @@ Item {
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
-            NotificationButton {
+            ActionButton {
                 id: clear
                 objectName: "notificationHistoryClear"
                 anchors {

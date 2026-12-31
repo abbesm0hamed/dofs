@@ -123,21 +123,22 @@ ShellRoot {
     IdleService { id: idleService; active: false; sleepIntegration: false }
     QtObject { id: service; property var idle: idleService }
     BarPalette { id: colors }
-    Settings { id: barSettings }
+    Settings { id: barSettings; knownModules: Object.keys(catalog.entries) }
+    ModuleCatalog { id: catalog; service: service; palette: colors; settings: barSettings.config }
     Item {
         width: 800; height: 24
-        StatusModule { id: first; name: "idle"; service: service; palette: colors; settings: barSettings.config; panel: null }
-        StatusModule { id: second; name: "idle"; service: service; palette: colors; settings: barSettings.config; panel: null }
+        Loader { id: first; sourceComponent: catalog.entries.idle }
+        Loader { id: second; sourceComponent: catalog.entries.idle }
     }
     Notifications.Settings { id: settings }
     Notifications.Service { id: notifications; settings: settings }
     IpcHandler {
         target: "idleTest"
-        function toggle(): string { first.children[0].item.clicked(Qt.LeftButton); return state(); }
+        function toggle(): string { first.item.clicked(Qt.LeftButton); return state(); }
         function state(): string {
             return JSON.stringify({inhibited: idleService.inhibited,
-                icons: [first.children[0].item.icon, second.children[0].item.icon],
-                tooltips: [first.children[0].item.tooltip, second.children[0].item.tooltip],
+                icons: [first.item.icon, second.item.icon],
+                tooltips: [first.item.tooltip, second.item.tooltip],
                 ready: notifications.loaded, entries: notifications.entries, popups: notifications.popups.length});
         }
     }
@@ -540,6 +541,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "notifications" as Notifications
+import "components"
 ShellRoot {
     id: root
     function findIcon(item) {
@@ -566,7 +568,7 @@ ShellRoot {
             palette: colors
             service: dummy
         }
-        Notifications.NotificationButton { id: button; palette: colors; text: "Test" }
+        ActionButton { id: button; palette: colors; text: "Test" }
         Notifications.ApplicationIcon { id: changing; appIcon: "dofs-fixture-themed" }
     }
     QtObject {

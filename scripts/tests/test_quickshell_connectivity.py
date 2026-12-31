@@ -310,6 +310,7 @@ class LiveConnectivityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             (directory / 'connectivity').symlink_to(ROOT / 'home/dot_config/quickshell/dofs/connectivity')
+            (directory / 'components').symlink_to(ROOT / 'home/dot_config/quickshell/dofs/components')
             (directory / 'bar').symlink_to(ROOT / 'home/dot_config/quickshell/dofs/bar')
             (directory / 'shell.qml').write_text('''import QtQuick
 import Quickshell

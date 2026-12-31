@@ -1,4 +1,5 @@
 import QtQuick
+import "../components"
 import QtQuick.Controls
 import QtQuick.Layouts
 import "History.js" as History
@@ -125,7 +126,7 @@ Rectangle {
                 color: Qt.alpha(root.palette.surface, 0.5)
                 border.color: search.activeFocus ? root.palette.accent : root.palette.border
             }
-            NotificationButton {
+            ActionButton {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 3 }
                 visible: !!search.text
                 palette: root.palette
@@ -143,7 +144,7 @@ Rectangle {
             spacing: 4
             Repeater {
                 model: ["All", "Today", "Critical"]
-                delegate: NotificationButton {
+                delegate: ActionButton {
                     required property string modelData
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
@@ -204,7 +205,7 @@ Rectangle {
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }
-            NotificationButton {
+            ActionButton {
                 palette: root.palette
                 text: root.filtered ? "Reset filters" : root.clearConfirmation ? "Confirm clear" : "Clear all"
                 destructive: root.clearConfirmation

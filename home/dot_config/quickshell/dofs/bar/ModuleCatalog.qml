@@ -2,48 +2,25 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
 
-// Small fixed module catalog, not a plugin host. Data and process lifetimes
-// belong to the one BarService, not these per-output presentation components.
-Row {
+// Share component definitions across outputs. Each Loader creates its own UI.
+Scope {
     id: root
-    required property string name
+    readonly property var entries: ({
+        visualizer, media, fingerprint, updates, tray, monitoring, brightness,
+        audio, connectivity, tailscale, battery, profile, notifications, idle,
+        power, clock, prayer
+    })
     required property var service
     required property var palette
     required property var settings
-    required property var panel
     signal openEntry(string entry)
-    height: parent.height
+    readonly property int height: settings.height
     readonly property var stats: service.stats
     function command(args) { service.run(args); }
     function legacy(name) { command(service.script(name)); }
     function terminal(args) { command(["ghostty", "-e"].concat(args)); }
     function percent(n) { return n === undefined || n === null ? "—" : Math.round(n) + "%"; }
     function statusLabel(status) { return status.plain(status.value.text).replace(/^\S+\s*/, ""); }
-    Loader {
-        height: root.height
-        sourceComponent: {
-            switch (root.name) {
-            case "visualizer": return visualizer;
-            case "media": return media;
-            case "fingerprint": return fingerprint;
-            case "updates": return updates;
-            case "tray": return tray;
-            case "monitoring": return monitoring;
-            case "brightness": return brightness;
-            case "audio": return audio;
-            case "connectivity": return connectivity;
-            case "tailscale": return tailscale;
-            case "battery": return battery;
-            case "profile": return profile;
-            case "notifications": return notifications;
-            case "idle": return idle;
-            case "power": return power;
-            case "clock": return clock;
-            case "prayer": return prayer;
-            default: return null;
-            }
-        }
-    }
     component Button: BarButton {
         palette: root.palette
         fontFamily: root.settings.font
@@ -101,7 +78,8 @@ Row {
             onClicked: root.terminal(["bash", Quickshell.env("HOME") + "/dofs/dofs", "update"])
         }
     }
-    Component { id: tray; Tray { palette: root.palette; panel: root.panel; iconSize: root.settings.iconSize } }
+    // Menus must open on the particular output hosting this Loader.
+    Component { id: tray; Tray { palette: root.palette; panel: parent.panel; iconSize: root.settings.iconSize } }
     Component {
         id: monitoring
         Row {
@@ -196,72 +174,12 @@ Row {
     }
     Component {
         id: tailscale
-        Button {
-            id: tailscaleButton
-            readonly property var data: root.service.tailscale.value || {}
-            readonly property string state: data.state || ""
-            readonly property bool needsLogin: state === "needslogin" || state === "needsmachineauth" || state === "noauth"
-            readonly property bool transitional: state === "starting" || state === "stopping" || state === "nostate"
-            function stateLabel(value) {
-                switch (value) {
-                case "running": return "Connected";
-                case "stopped": return "Disconnected";
-                case "starting": return "Starting";
-                case "stopping": return "Stopping";
-                case "needslogin": return "Needs login";
-                case "needsmachineauth": return "Needs approval";
-                case "noauth": return "Needs login";
-                case "nostate": return "Not started";
-                case "unavailable": return "Unavailable";
-                default: return value ? value.charAt(0).toUpperCase() + value.slice(1) : "Unknown";
-                }
-            }
-            function tip() {
-                var lines = ["Tailscale · " + stateLabel(state)];
-                if (state === "unavailable") {
-                    lines.push(data.error || "Could not read Tailscale status");
-                    lines.push("Check that tailscaled is running.");
-                    return lines.join("\n");
-                }
-                if (data.dnsName) lines.push(data.dnsName);
-                else if (data.hostname) lines.push(data.hostname);
-                if (data.ipv4) lines.push(data.ipv4);
-                if (data.ipv6) lines.push(data.ipv6);
-                if (data.exitNode) lines.push("Exit node: " + data.exitNode);
-                if (data.peersTotal !== undefined) {
-                    var peers = "Peers: " + (data.peersOnline || 0) + " / " + (data.peersTotal || 0) + " online";
-                    if (data.onlinePeers && data.onlinePeers.length)
-                        peers += "\n" + data.onlinePeers.join(", ")
-                            + ((data.peersOnline || 0) > data.onlinePeers.length ? " …" : "");
-                    lines.push(peers);
-                }
-                if (data.health && data.health.length) lines.push("Warning: " + data.health.join("\n"));
-                if (root.service.tailscale.actionError) lines.push(root.service.tailscale.actionError);
-                if (root.service.tailscale.busy) lines.push("Working…");
-                if (needsLogin) lines.push("Left: sign in · middle: peer status");
-                else lines.push("Left: dashboard · right: copy IP · middle: peer status");
-                return lines.join("\n");
-            }
-            visible: data.available !== false && !!state
-            width: visible ? implicitWidth : 0
-            iconComponent: Component {
-                TailscaleLogo {
-                    loading: tailscaleButton.transitional
-                    // Deepen the status dots on light bars so the pattern stands out.
-                    activeColor: root.palette.background.hslLightness > 0.5
-                        ? Qt.darker(tailscaleButton.contentColor, 1.55) : tailscaleButton.contentColor
-                    inactiveColor: root.palette.muted
-                    size: root.settings.iconSize
-                }
-            }
-            foreground: state === "running" ? root.palette.green
-                : transitional ? root.palette.yellow : root.palette.red
-            tooltip: tip()
-            onClicked: button => {
-                if (button === Qt.LeftButton) root.service.tailscale.dashboard();
-                else if (button === Qt.RightButton) root.service.tailscale.copyIp();
-                else if (button === Qt.MiddleButton) root.command(["ghostty", "--wait-after-command=true", "-e", "tailscale", "status"]);
-            }
+        TailscaleButton {
+            service: root.service.tailscale
+            height: root.height
+            palette: root.palette
+            iconSize: root.settings.iconSize
+            onShowStatus: root.command(["ghostty", "--wait-after-command=true", "-e", "tailscale", "status"])
         }
     }
     Component {

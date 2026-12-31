@@ -364,7 +364,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("ImageMagick", packages["dnf_packages"])
         shell = (SHELL / "shell.qml").read_text()
         self.assertIn('import "wallpaper" as Wallpaper', shell)
-        self.assertIn('else if (id === "wallpapers") wallpaper.open();', shell)
+        self.assertIn("wallpapers: wallpaper", shell)
         self.assertIn(
             '"wallpaper", "open"', (SHELL / "launcher/entries.jsonc").read_text()
         )
@@ -387,7 +387,7 @@ class QmlTests(unittest.TestCase):
     def test_both_images_load_and_watch_repeated_atomic_updates(self):
         with tempfile.TemporaryDirectory(prefix="dofs-wallpaper-test-") as temporary:
             directory = Path(temporary)
-            for name in ["wallpaper", "bar", "notifications", "services"]:
+            for name in ["wallpaper", "bar", "components", "services"]:
                 (directory / name).symlink_to(SHELL / name, target_is_directory=True)
             config = directory / "config"
             backgrounds = config / "backgrounds"
@@ -415,6 +415,7 @@ import Quickshell
 import Quickshell.Io
 import "wallpaper" as Wallpaper
 import "bar"
+import "components"
 ShellRoot {
     Wallpaper.Service { id: service }
     BarPalette { id: palette }
@@ -436,12 +437,11 @@ ShellRoot {
         imageSource: service.state.backdropUrl
         revision: service.state.revision
     }
+    SheetController { id: sheets; palette: palette; barHeight: 24; niri: null }
+    SheetHost { id: wallpaperHost; controller: sheets }
     Wallpaper.Panel {
         service: service
-        palette: palette
-        opened: false
-        targetScreen: Quickshell.screens[0]
-        barHeight: 24
+        host: wallpaperHost
     }
     IpcHandler {
         target: "test"

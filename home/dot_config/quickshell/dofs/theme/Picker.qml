@@ -2,50 +2,22 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
-import "../bar" as Bar
-import "../services"
-import "../notifications" as Notifications
+import "../components"
 
-PanelWindow {
+SheetHost {
     id: root
-    property bool opened: false
-    required property int barHeight
     property string message: ""
     readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
-    signal opening()
-    function open() {
-        opening();
+    onPreparing: {
         message = "";
-        opened = true;
         scan.running = true;
-        focusQuery.requestFocusedOutput();
     }
-    function close() { opened = false; visible = false; }
-    function toggle() { if (opened) close(); else open(); }
     function choose(index) {
         if (apply.running || scan.running || index < 0 || index >= list.count) return;
         const name = list.model[index].name;
         message = "Applying " + name + "…";
         apply.command = ["bash", configDir + "/niri/scripts/set-theme.sh", "--from-picker", name];
         apply.running = true;
-    }
-    visible: false
-    anchors { top: true; bottom: true; left: true; right: true }
-    exclusionMode: ExclusionMode.Ignore
-    color: "#33000000"
-    WlrLayershell.namespace: "dofs-theme-picker"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    Bar.BarPalette { id: shellColors }
-    NiriService {
-        id: focusQuery
-        onFocusedOutput: name => {
-            if (!root.opened) return;
-            root.screen = Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0];
-            root.visible = true;
-            list.forceActiveFocus();
-        }
     }
     Process {
         id: scan
@@ -66,21 +38,18 @@ PanelWindow {
         }
     }
 
-    MouseArea { anchors.fill: parent; onClicked: root.close() }
-    Rectangle {
-        anchors { top: parent.top; right: parent.right; topMargin: root.barHeight + 8; rightMargin: 8 }
-        width: Math.min(464, parent.width - 16)
-        height: Math.min(144 + Math.min(5, list.count) * 94, parent.height - root.barHeight - 16)
-        color: shellColors.background
-        border.color: shellColors.border
-        MouseArea { anchors.fill: parent }
+    SheetWindow {
+        host: root
+        layerName: "dofs-theme-picker"
+        initialFocus: list
+        preferredHeight: 144 + Math.min(5, list.count) * 94
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 18
             spacing: 16
-            Notifications.PanelHeader {
+            PanelHeader {
                 Layout.fillWidth: true
-                palette: shellColors
+                palette: root.palette
                 title: "Session themes"
                 subtitle: "Workspace wallpaper and shell palette"
                 onCloseRequested: root.close()
@@ -95,7 +64,6 @@ PanelWindow {
                 keyNavigationEnabled: true
                 Keys.onReturnPressed: root.choose(currentIndex)
                 Keys.onEnterPressed: root.choose(currentIndex)
-                Keys.onEscapePressed: root.close()
                 delegate: Rectangle {
                     id: tile
                     required property int index
@@ -103,8 +71,8 @@ PanelWindow {
                     readonly property var colors: modelData.colors
                     width: list.width
                     height: 88
-                    color: colors.background || shellColors.background
-                    border.color: ListView.isCurrentItem || hover.hovered ? (colors.accent || shellColors.accent) : shellColors.border
+                    color: colors.background || root.palette.background
+                    border.color: ListView.isCurrentItem || hover.hovered ? (colors.accent || root.palette.accent) : root.palette.border
                     border.width: ListView.isCurrentItem ? 2 : 1
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { list.currentIndex = tile.index; root.choose(tile.index); } }
@@ -115,7 +83,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: Math.min(130, tile.width * 0.32)
                             Layout.fillHeight: true
-                            color: tile.colors.surface || shellColors.surface
+                            color: tile.colors.surface || root.palette.surface
                             clip: true
                             Image {
                                 anchors.fill: parent
@@ -132,7 +100,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: tile.modelData.name + (tile.modelData.active ? "  ·  Active" : "")
                                 textFormat: Text.PlainText
-                                color: tile.colors.text || shellColors.text
+                                color: tile.colors.text || root.palette.text
                                 elide: Text.ElideRight
                                 font.pixelSize: 16
                                 font.bold: true
@@ -142,7 +110,7 @@ PanelWindow {
                                 text: tile.modelData.filename || "Keeps current wallpaper"
                                 textFormat: Text.PlainText
                                 elide: Text.ElideMiddle
-                                color: tile.colors.muted || shellColors.muted
+                                color: tile.colors.muted || root.palette.muted
                                 font.pixelSize: 12
                             }
                             RowLayout {
@@ -155,8 +123,8 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         Layout.preferredWidth: 1
                                         implicitHeight: 12
-                                        color: tile.colors[modelData] || shellColors[modelData]
-                                        border.color: Qt.alpha(tile.colors.text || shellColors.text, 0.2)
+                                        color: tile.colors[modelData] || root.palette[modelData]
+                                        border.color: Qt.alpha(tile.colors.text || root.palette.text, 0.2)
                                     }
                                 }
                             }
@@ -166,7 +134,7 @@ PanelWindow {
             }
             Text {
                 Layout.fillWidth: true
-                color: shellColors.muted
+                color: root.palette.muted
                 elide: Text.ElideRight
                 text: root.message || "↑ ↓  Browse     Enter  Apply     Esc  Close"
             }

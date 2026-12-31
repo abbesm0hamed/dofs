@@ -1,4 +1,5 @@
 import QtQuick
+import "../components"
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -73,7 +74,7 @@ Rectangle {
                 font.family: "Inter"
                 font.pixelSize: 10
             }
-            NotificationButton {
+            ActionButton {
                 palette: root.palette
                 text: "×"
                 padding: 4
@@ -113,7 +114,7 @@ Rectangle {
             maximumLineCount: root.toast ? 4 : root.expanded ? 10000 : 8
             elide: Text.ElideRight
         }
-        NotificationButton {
+        ActionButton {
             visible: !root.toast && (body.truncated || root.expanded)
             palette: root.palette
             text: root.expanded ? "Show less" : "Show more"
@@ -138,7 +139,7 @@ Rectangle {
             visible: root.actions.length > 0 || (root.toast && root.notification && root.notification.hasInlineReply)
             Repeater {
                 model: root.actions
-                delegate: NotificationButton {
+                delegate: ActionButton {
                     required property var modelData
                     palette: root.palette
                     text: modelData.text || (modelData.identifier === "default" ? "Open" : modelData.identifier)
@@ -146,7 +147,7 @@ Rectangle {
                     onClicked: root.service.invoke(root.entry.id, modelData.identifier)
                 }
             }
-            NotificationButton {
+            ActionButton {
                 visible: root.toast && root.notification !== null && root.notification.hasInlineReply
                 palette: root.palette
                 text: "Reply…"
@@ -170,7 +171,7 @@ Rectangle {
                 background: Rectangle { radius: 0; color: root.palette.surface }
                 onAccepted: { root.service.reply(root.entry.id, text); text = ""; }
             }
-            NotificationButton {
+            ActionButton {
                 palette: root.palette
                 text: "Send"
                 enabled: !!reply.text.trim()
