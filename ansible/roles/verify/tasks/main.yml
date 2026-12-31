@@ -14,7 +14,6 @@
     - python
     - tailscale
     - docker
-    - rclone
   changed_when: false
   tags: verify
 

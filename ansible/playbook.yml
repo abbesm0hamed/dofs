@@ -24,8 +24,6 @@
       tags: dotfiles
     - role: shell
       tags: shell
-    - role: obsidian
-      tags: obsidian
     - role: ai
       tags: [never, ai]
     - role: verify

@@ -156,7 +156,6 @@ main() {
     check_binary fnm true
     check_binary rustup true
     check_binary docker true
-    check_binary rclone true
     echo ""
     
     # Check configuration files

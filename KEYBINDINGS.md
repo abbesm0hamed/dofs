@@ -201,7 +201,6 @@
 | `<leader>on          `                                       | Obsidian: New Note (Global)                  |
 | `<leader>os          `                                       | Obsidian: Search Files (Global)              |
 | `<leader>ot          `                                       | Obsidian: Today's Note (Global)              |
-| `<leader>oz          `                                       | Obsidian: Force Sync (Trigger Service)       |
 | `<leader>qp          `                                       | Projects                                     |
 | `<leader>rf          `                                       | Search in current file                       |
 | `<leader>rp          `                                       | Toggle search and replace                    |
