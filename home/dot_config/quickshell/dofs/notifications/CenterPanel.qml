@@ -10,17 +10,33 @@ Rectangle {
     required property bool opened
     signal closeRequested()
     objectName: "notificationCenterPanel"
-    implicitWidth: 440
+    implicitWidth: 464
     radius: 0
     color: palette.background
     border.width: 1
     border.color: palette.border
     property bool clearConfirmation: false
-    onOpenedChanged: if (opened) { search.text = ""; clearConfirmation = false; Qt.callLater(() => search.forceActiveFocus()); }
+    property string filter: "All"
+    readonly property bool filtered: filter !== "All" || !!search.text.trim()
+    readonly property int inset: service.settings.options.padding
+    function resetSearch() {
+        clearConfirmation = false;
+        history.view.positionViewAtBeginning();
+    }
+    onFilterChanged: resetSearch()
+    onOpenedChanged: if (opened) {
+        filter = "All";
+        search.text = "";
+        resetSearch();
+        Qt.callLater(() => search.forceActiveFocus());
+    }
     readonly property var results: {
         var groups = {}, order = [];
         History.filtered(service.entries, search.text, false).forEach(e => {
-            var section = History.day(e.timestamp) + " · " + e.appName;
+            var day = History.day(e.timestamp);
+            if (filter === "Today" && day !== "Today") return;
+            if (filter === "Critical" && e.urgency !== 2) return;
+            var section = day + " · " + e.appName;
             if (!groups[section]) { groups[section] = []; order.push(section); }
             groups[section].push(Object.assign({}, e, {section: section}));
         });
@@ -49,55 +65,107 @@ Rectangle {
     Keys.onEscapePressed: root.closeRequested()
     ColumnLayout {
         anchors.fill: parent
-        anchors.topMargin: root.service.settings.options.padding
-        anchors.bottomMargin: root.service.settings.options.padding
-        spacing: 6
+        anchors.topMargin: root.inset
+        anchors.bottomMargin: root.inset
+        spacing: 12
         PanelHeader {
             Layout.fillWidth: true
-            Layout.leftMargin: root.service.settings.options.padding
-            Layout.rightMargin: root.service.settings.options.padding
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
             palette: root.palette
             title: "Notifications"
             onCloseRequested: root.closeRequested()
         }
-        RowLayout {
+        Switch {
+            id: dnd
             Layout.fillWidth: true
-            Layout.leftMargin: root.service.settings.options.padding
-            Layout.rightMargin: root.service.settings.options.padding
-            NotificationButton {
-                palette: root.palette
-                text: root.service.dnd ? "Do not disturb · On" : "Do not disturb · Off"
-                active: root.service.dnd
-                onClicked: root.service.toggleDnd()
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
+            padding: 0
+            checked: root.service.dnd
+            text: "Do not disturb"
+            onClicked: root.service.toggleDnd()
+            contentItem: Text {
+                text: dnd.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                color: root.palette.text
+                verticalAlignment: Text.AlignVCenter
             }
-            Item { Layout.fillWidth: true }
-            NotificationButton {
-                palette: root.palette
-                text: root.clearConfirmation ? "Confirm clear" : "Clear all"
-                destructive: root.clearConfirmation
-                enabled: root.service.entries.length > 0
-                onClicked: {
-                    if (root.clearConfirmation) { root.service.clear(); root.clearConfirmation = false; }
-                    else { root.clearConfirmation = true; confirmationTimeout.restart(); }
+            indicator: Rectangle {
+                implicitWidth: 34; implicitHeight: 20
+                x: dnd.width - width
+                y: (dnd.height - height) / 2
+                color: dnd.checked ? root.palette.accent : root.palette.surface
+                border.width: dnd.visualFocus ? 1 : 0
+                border.color: root.palette.text
+                Rectangle {
+                    x: dnd.checked ? 17 : 3
+                    y: 3; width: 14; height: 14
+                    color: dnd.checked ? root.palette.background : root.palette.text
                 }
             }
         }
         TextField {
             id: search
             Layout.fillWidth: true
-            Layout.leftMargin: root.service.settings.options.padding
-            Layout.rightMargin: root.service.settings.options.padding
-            placeholderText: "Search apps, titles and messages…"
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
+            placeholderText: "Search apps and messages"
+            onTextChanged: root.resetSearch()
             color: root.palette.text
             placeholderTextColor: root.palette.muted
             font.family: "Inter"
-            font.pixelSize: 12
+            font.pixelSize: 13
             selectByMouse: true
-            padding: 6
+            padding: 10
+            rightPadding: 40
             Accessible.name: "Search notification history"
-            background: Rectangle { color: root.palette.surface; radius: 0 }
+            background: Rectangle {
+                color: Qt.alpha(root.palette.surface, 0.5)
+                border.color: search.activeFocus ? root.palette.accent : root.palette.border
+            }
+            NotificationButton {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 3 }
+                visible: !!search.text
+                palette: root.palette
+                text: "×"
+                Accessible.name: "Clear search"
+                onClicked: { search.clear(); search.forceActiveFocus(); }
+            }
             Keys.onEscapePressed: root.closeRequested()
             Keys.onDownPressed: history.view.forceActiveFocus()
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
+            spacing: 4
+            Repeater {
+                model: ["All", "Today", "Critical"]
+                delegate: NotificationButton {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    palette: root.palette
+                    text: modelData
+                    active: root.filter === modelData
+                    Accessible.checkable: true
+                    Accessible.checked: active
+                    background: Rectangle {
+                        color: parent.active || parent.hovered ? root.palette.surface : Qt.alpha(root.palette.surface, 0.35)
+                        border.width: parent.visualFocus ? 1 : 0
+                        border.color: root.palette.accent
+                        Rectangle {
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: 2
+                            visible: root.filter === modelData
+                            color: root.palette.accent
+                        }
+                    }
+                    onClicked: root.filter = modelData
+                }
+            }
         }
         Text {
             Layout.fillWidth: true
@@ -120,16 +188,34 @@ Rectangle {
             model: historyModel
             service: root.service
             palette: root.palette
-            query: search.text
+            query: root.filtered ? (search.text.trim() || root.filter) : ""
             onClearSection: section => root.results.filter(e => e.section === section).forEach(e => root.service.remove(e.id))
         }
-        Text {
-            Layout.leftMargin: root.service.settings.options.padding
-            Layout.rightMargin: root.service.settings.options.padding
-            text: root.service.entries.length + " saved · " + root.service.settings.options.retentionDays + "-day history"
-            color: root.palette.muted
-            font.family: "Inter"
-            font.pixelSize: 10
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: root.inset
+            Layout.rightMargin: root.inset
+            Text {
+                Layout.fillWidth: true
+                text: root.filtered ? root.results.length + " of " + root.service.entries.length + " shown"
+                    : root.service.entries.length + " saved · " + root.service.settings.options.retentionDays + "-day history"
+                color: root.palette.muted
+                font.family: "Inter"
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+            NotificationButton {
+                palette: root.palette
+                text: root.filtered ? "Reset filters" : root.clearConfirmation ? "Confirm clear" : "Clear all"
+                destructive: root.clearConfirmation
+                enabled: root.filtered || root.service.entries.length > 0
+                opacity: enabled ? 1 : 0.5
+                onClicked: {
+                    if (root.filtered) { search.clear(); root.filter = "All"; search.forceActiveFocus(); }
+                    else if (root.clearConfirmation) { root.service.clear(); root.clearConfirmation = false; }
+                    else { root.clearConfirmation = true; confirmationTimeout.restart(); }
+                }
+            }
         }
     }
     Timer { id: confirmationTimeout; interval: 3000; onTriggered: root.clearConfirmation = false }

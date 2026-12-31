@@ -248,6 +248,16 @@ ShellRoot {
     }
     IpcHandler {
         target: "insets"
+        function filterCounts(): string {
+            const first = dummy.entries[0];
+            dummy.entries = [first, Object.assign({}, first, {id:"old", urgency:2, timestamp:Date.now()-172800000})];
+            const counts = [];
+            for (const mode of ["Today", "Critical", "All"]) {
+                center.filter = mode;
+                counts.push(center.results.map(e => e.id));
+            }
+            return JSON.stringify(counts);
+        }
         function padding(value: int): void { fixtureSettings.options = {padding: value, retentionDays: 7}; }
         function state(): string {
             var panel = center;
@@ -309,6 +319,7 @@ ShellRoot {
                             self.fail(log.read_text())
                     else:
                         self.fail('Assembled popup/center insets differ: ' + str(last) + '\n' + log.read_text())
+                self.assertEqual(json.loads(ipc('filterCounts')), [['test'], ['old'], ['test', 'old']])
             finally:
                 process.terminate()
                 process.wait(timeout=8)

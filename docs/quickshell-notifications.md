@@ -16,7 +16,9 @@ notifications continue to use the standard desktop notification protocol.
 - The bell and **Mod+N** toggle the right-side center on the focused output.
   Opening it marks history read and hides current popups. Escape or an outside
   click closes it. The launcher also has a **Notification center** action.
-- Search titles, application names and messages. History is grouped by day and
+- Search titles, application names and messages. Filter by **All**, **Today**
+  or **Critical**. **Reset filters** clears the search and restores all entries.
+  **Clear all** is available only in the unfiltered view. History is grouped by day and
   application, with expandable long messages, per-entry/group deletion and a
   two-click **Clear all** confirmation.
 - Right-click the bell, use the center's DND button, or use the existing system

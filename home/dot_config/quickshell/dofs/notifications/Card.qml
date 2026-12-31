@@ -19,8 +19,8 @@ Rectangle {
     signal openCenter()
     implicitHeight: content.implicitHeight + padding * 2
     radius: 0
-    color: palette.background
-    border.width: 1
+    color: toast ? palette.background : Qt.alpha(palette.surface, hover.hovered ? 0.6 : 0.34)
+    border.width: toast || entry.urgency === 2 || hover.hovered || selected ? 1 : 0
     border.color: entry.urgency === 2 ? palette.red : hover.hovered || selected ? palette.accent : palette.border
     Accessible.role: Accessible.Grouping
     Accessible.name: entry.appName + ": " + entry.summary

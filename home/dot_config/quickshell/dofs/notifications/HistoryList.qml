@@ -50,25 +50,26 @@ Item {
             required property string section
             objectName: "notificationHistoryHeading"
             width: list.width
-            height: 28
+            height: 34
             Text {
                 anchors {
-                    left: parent.left; leftMargin: root.service.settings.options.padding
+                    left: parent.left
                     right: clear.left; rightMargin: 6
                     verticalCenter: parent.verticalCenter
                 }
                 text: heading.section
                 textFormat: Text.PlainText
-                color: root.palette.muted
+                color: root.palette.text
                 font.family: "Inter"
-                font.pixelSize: 11
+                font.pixelSize: 13
+                font.weight: Font.Medium
                 elide: Text.ElideRight
             }
             NotificationButton {
                 id: clear
                 objectName: "notificationHistoryClear"
                 anchors {
-                    right: parent.right; rightMargin: root.service.settings.options.padding
+                    right: parent.right
                     verticalCenter: parent.verticalCenter
                 }
                 palette: root.palette
