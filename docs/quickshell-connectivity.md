@@ -14,10 +14,13 @@ personal password preserves the profile’s UUID and IP settings. If a password
 previously held by an applet is unavailable, enter it again in the panel.
 
 The Hotspot tab shares internet through NetworkManager's IPv4 shared mode
-(DHCP and NAT). Choose an adapter, set a name and WPA2 password, and confirm
-Start. The active hotspot shows its name, interface, IP address, and a button
-to reveal its saved password. Stop hotspot stops sharing. Profiles do not
-autoconnect and are reused on subsequent starts.
+(DHCP and NAT). Set a name and WPA2 password once with **Save and start hotspot**.
+The next time, **Start hotspot** reuses the most recently used `dofs-hotspot`
+profile. **Edit** changes the name or password on the next start. Leave the
+new password blank to keep the saved one. **Show** reveals the password even
+when sharing is off. The active hotspot shows its interface and IP address.
+**Stop hotspot** stops sharing without deleting the profile. Profiles do not
+autoconnect. The panel keeps no separate password file.
 
 Hotspots are plain WPA2-PSK networks (RSN, CCMP). Recent NetworkManager
 versions silently add SAE/WPA3 to every WPA2 access point unless PMF is
@@ -25,7 +28,7 @@ disabled, which produces a transition-mode beacon that some phones and tablets
 cannot authenticate against. The backend disables PMF for the hotspot so the
 broadcast stays WPA2-only and connects on the widest range of devices.
 
-Keep my current Wi-Fi connection is enabled by default. For an adapter that
+Keep my Wi-Fi connection is enabled by default. For an adapter that
 supports simultaneous managed/AP mode, the backend creates a `dofs-apN`
 interface on the same radio and channel, preserving the existing connection.
 Preparing that interface uses `pkexec iw`, so the session's polkit agent may
@@ -33,7 +36,7 @@ ask for administrator authentication. This mode supports 2.4 GHz and 5 GHz;
 regulatory restrictions or driver limitations can still prevent activation.
 The extra interface remains available until reboot, avoiding repeated prompts.
 If simultaneous operation is unavailable, use Ethernet, USB tethering, or a
-second Wi-Fi adapter. Disabling Keep my current Wi-Fi connection explicitly
+second Wi-Fi adapter. Disabling Keep my Wi-Fi connection explicitly
 allows the selected adapter's current connection to be replaced.
 
 Bluetooth supports radio power, soft-block recovery, discovery, pairing with

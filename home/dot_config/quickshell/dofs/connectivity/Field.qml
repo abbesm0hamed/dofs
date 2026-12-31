@@ -11,7 +11,6 @@ TextField {
     padding: 10
     background: Rectangle {
         color: root.colors.surface
-        radius: 6
         border.width: root.activeFocus ? 1 : 0
         border.color: root.colors.accent
     }

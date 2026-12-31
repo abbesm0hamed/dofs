@@ -33,6 +33,7 @@ class Backend:
         self.scanning = set()
         self.agent_registered = False
         self.agent_owner = None
+        self.saved_hotspot = None
 
     def call(self, path, interface, method, signature=None, args=(), service=NM, timeout=15000):
         result = self.bus.call_sync(service, path, interface, method,
@@ -67,16 +68,46 @@ class Backend:
 
     def wifi_devices(self):
         paths = self.call(NP, NM, 'GetDevices')[0]
-        return [(p, self.props(p, NM + '.Device')) for p in paths
-                if self.props(p, NM + '.Device').get('DeviceType') == 2]
+        devices = ((p, self.props(p, NM + '.Device')) for p in paths)
+        return [(p, d) for p, d in devices if d.get('DeviceType') == 2]
 
     @staticmethod
     def ssid(value):
         return bytes(value).decode('utf-8', errors='replace')
 
+    def hotspot_profiles(self):
+        profiles = []
+        for path in self.call(NP + '/Settings', NM + '.Settings', 'ListConnections')[0]:
+            try:
+                settings = self.call(path, NM + '.Settings.Connection', 'GetSettings')[0]
+            except GLib.Error:
+                continue  # Removed or private profile.
+            connection = settings.get('connection', {})
+            wifi = settings.get('802-11-wireless', {})
+            if connection.get('id') == 'dofs-hotspot' and wifi.get('mode') == 'ap':
+                profiles.append({'profile': path, 'uuid': connection['uuid'],
+                                 'interface': connection.get('interface-name', ''),
+                                 'ssid': self.ssid(wifi.get('ssid', [])),
+                                 'timestamp': connection.get('timestamp', 0)})
+        return sorted(profiles, key=lambda p: p['timestamp'], reverse=True)
+
+    def hotspot_secret(self, profile):
+        security = '802-11-wireless-security'
+        try:
+            secrets = self.call(profile, NM + '.Settings.Connection', 'GetSecrets', '(s)', (security,))[0]
+            password = secrets.get(security, {}).get('psk')
+        except GLib.Error:
+            password = None
+        if not password:
+            raise ValueError('Saved password unavailable. Enter a new hotspot password.')
+        return password
+
     def network_snapshot(self):
         manager = self.props(NP, NM)
         result = {'enabled': manager.get('WirelessEnabled', False), 'devices': [], 'networks': [], 'hotspots': []}
+        if self.saved_hotspot is None:
+            self.saved_hotspot = next(iter(self.hotspot_profiles()), {})
+        result['savedHotspot'] = self.saved_hotspot
         for path, device in self.wifi_devices():
             wifi = self.props(path, NM + '.Device.Wireless')
             interface = device['Interface']
@@ -104,6 +135,8 @@ class Backend:
                         result['hotspots'].append({'interface': interface, 'active': active, 'profile': profile,
                             'ssid': self.ssid(wireless.get('ssid', [])), 'address': info['address']})
             result['devices'].append(info)
+            if interface.startswith('dofs-ap') or any(h['interface'] == interface for h in result['hotspots']):
+                continue
             strongest = {}
             for ap in self.call(path, NM + '.Device.Wireless', 'GetAllAccessPoints')[0]:
                 props = self.props(ap, NM + '.AccessPoint')
@@ -288,8 +321,12 @@ class Backend:
             candidate = f'dofs-ap{index}'
             node = Path('/sys/class/net') / candidate
             if not node.exists():
-                result = subprocess.run(['pkexec', '/usr/bin/iw', 'dev', interface, 'interface', 'add', candidate, 'type', '__ap'],
+                result = subprocess.run(['pkexec', '--disable-internal-agent', '/usr/bin/iw', 'dev', interface,
+                                         'interface', 'add', candidate, 'type', '__ap'],
                                         capture_output=True, text=True, timeout=65)
+                if result.returncode == 127:
+                    raise ValueError('Sharing while connected requires administrator approval. '
+                                     'Start a graphical polkit agent or use Ethernet and turn off “Keep my Wi-Fi connection”.')
                 if result.returncode:
                     raise ValueError('Could not prepare Wi-Fi sharing. ' + (result.stderr.strip() or 'Administrator authentication was canceled.'))
                 name = candidate
@@ -363,29 +400,29 @@ class Backend:
             settings = self.wireless_settings(ssid, r.get('password', ''))
             self.call(NP, NM, 'AddAndActivateConnection', '(a{sa{sv}}oo)', (settings, r['device'], r['ap']))
         elif action == 'start-hotspot':
-            device = self.props(r['device'], NM + '.Device')
             wifi = self.props(r['device'], NM + '.Device.Wireless')
             if not wifi.get('WirelessCapabilities', 0) & 0x40:
                 raise ValueError('This Wi-Fi adapter does not support hotspot mode')
             # Validate before prompting or creating an interface.
-            settings = self.wireless_settings(r['ssid'], r['password'], True)
-            path, device, channel = self.sharing_device(r['device'], r.get('keepConnection', False))
+            profiles = self.hotspot_profiles()
+            saved = next((p for p in profiles if p['uuid'] == r.get('savedUuid')), None)
+            password = r.get('password', '')
+            if not password and saved:
+                password = self.hotspot_secret(saved['profile'])
+            settings = self.wireless_settings(r['ssid'], password, True)
+            path, device, channel = self.sharing_device(r['device'], r.get('keepConnection', True))
             if channel:
                 settings['802-11-wireless']['band'] = GLib.Variant('s', channel[0])
                 settings['802-11-wireless']['channel'] = GLib.Variant('u', channel[1])
             settings['connection']['interface-name'] = GLib.Variant('s', device['Interface'])
-            profiles = self.call(NP + '/Settings', NM + '.Settings', 'ListConnections')[0]
-            for profile in profiles:
-                old = self.call(profile, NM + '.Settings.Connection', 'GetSettings')[0]
-                connection = old.get('connection', {})
-                if (connection.get('id') == 'dofs-hotspot' and
-                    connection.get('interface-name') == device['Interface'] and
-                    old.get('802-11-wireless', {}).get('mode') == 'ap'):
-                    settings['connection']['uuid'] = GLib.Variant('s', connection['uuid'])
-                    self.call(profile, NM + '.Settings.Connection', 'Update', '(a{sa{sv}})', (settings,))
-                    self.call(NP, NM, 'ActivateConnection', '(ooo)', (profile, path, '/'))
-                    return self.snapshot()
-            self.call(NP, NM, 'AddAndActivateConnection', '(a{sa{sv}}oo)', (settings, path, '/'))
+            target = next((p for p in profiles if p['interface'] == device['Interface']), None)
+            if target:
+                settings['connection']['uuid'] = GLib.Variant('s', target['uuid'])
+                self.call(target['profile'], NM + '.Settings.Connection', 'Update', '(a{sa{sv}})', (settings,))
+                self.call(NP, NM, 'ActivateConnection', '(ooo)', (target['profile'], path, '/'))
+            else:
+                self.call(NP, NM, 'AddAndActivateConnection', '(a{sa{sv}}oo)', (settings, path, '/'))
+            self.saved_hotspot = None
         elif action == 'stop-hotspot':
             # Verify the selected active connection is actually an AP before stopping.
             props = self.props(r['active'], NM + '.Connection.Active')
@@ -397,8 +434,7 @@ class Backend:
             settings = self.call(r['profile'], NM + '.Settings.Connection', 'GetSettings')[0]
             if settings.get('802-11-wireless', {}).get('mode') != 'ap':
                 raise ValueError('Selected connection is not a hotspot')
-            secrets = self.call(r['profile'], NM + '.Settings.Connection', 'GetSecrets', '(s)', ('802-11-wireless-security',))[0]
-            return {'hotspotPassword': secrets.get('802-11-wireless-security', {}).get('psk', '')}
+            return {'hotspotPassword': self.hotspot_secret(r['profile'])}
         elif action == 'unblock-bluetooth':
             result = subprocess.run(['rfkill', 'unblock', 'bluetooth'], capture_output=True, text=True, timeout=10)
             if result.returncode:

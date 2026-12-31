@@ -98,6 +98,46 @@ class ActionTests(unittest.TestCase):
         update = next(args for args, kwargs in service.calls if args[2] == 'Update')
         self.assertEqual(update[4][0]['connection']['uuid'].unpack(), 'existing')
 
+    def test_restart_reads_saved_secret_only_on_demand_and_keeps_uuid(self):
+        service = self.make_backend()
+        service.saved_hotspot = None
+        service.props = lambda *_: {'WirelessEnabled': True, 'WirelessCapabilities': 0x40}
+        service.wifi_devices = lambda: []
+        def call(*args, **kwargs):
+            service.calls.append((args, kwargs))
+            if args[2] == 'ListConnections':
+                return (['/other', '/older', '/saved'],)
+            if args[2] == 'GetSettings':
+                return ({'connection': {'id': 'other' if args[0] == '/other' else 'dofs-hotspot',
+                                        'uuid': args[0], 'interface-name': 'wlan0',
+                                        'timestamp': {'/saved': 5, '/older': 1, '/other': 10}[args[0]]},
+                         '802-11-wireless': {'mode': 'ap', 'ssid': b'My hotspot'}},)
+            if args[2] == 'GetSecrets':
+                self.assertEqual(args[0], '/saved')
+                return ({'802-11-wireless-security': {'psk': 'saved-password'}},)
+            return ()
+        service.call = call
+        saved = service.network_snapshot()['savedHotspot']
+        self.assertEqual(saved['uuid'], '/saved')
+        self.assertEqual(saved['ssid'], 'My hotspot')
+        self.assertNotIn('GetSecrets', [args[2] for args, _ in service.calls])
+        service.action({'action': 'start-hotspot', 'device': '/wifi', 'savedUuid': saved['uuid'],
+                        'ssid': saved['ssid'], 'password': ''})
+        update = next(args for args, _ in service.calls if args[2] == 'Update')
+        self.assertEqual(update[0], '/saved')
+        self.assertEqual(update[4][0]['802-11-wireless-security']['psk'].unpack(), 'saved-password')
+        self.assertNotIn('saved-password', str(service.network_snapshot()))
+
+    def test_missing_saved_secret_never_starts_an_open_hotspot(self):
+        service = self.make_backend()
+        service.hotspot_profiles = lambda: [{'profile': '/saved', 'uuid': 'saved'}]
+        service.props = lambda *_: {'WirelessCapabilities': 0x40}
+        service.call = lambda *_: ({},)
+        service.sharing_device = lambda *_: self.fail('Attempted to change the adapter')
+        with self.assertRaisesRegex(ValueError, 'Saved password unavailable'):
+            service.action({'action': 'start-hotspot', 'device': '/wifi', 'savedUuid': 'saved',
+                            'ssid': 'Share', 'password': ''})
+
     def test_concurrent_hotspot_activates_virtual_interface_on_upstream_channel(self):
         service = self.make_backend()
         service.props = lambda path, interface: {'Interface': 'wlan0'} if interface.endswith('.Device') else {'WirelessCapabilities': 0x40}
@@ -266,6 +306,65 @@ class PackagePolicyTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('DOFS_QML_TEST') == '1', 'requires qs')
 class LiveConnectivityTests(unittest.TestCase):
+    def test_hotspot_page_setup_and_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / 'connectivity').symlink_to(ROOT / 'home/dot_config/quickshell/dofs/connectivity')
+            (directory / 'bar').symlink_to(ROOT / 'home/dot_config/quickshell/dofs/bar')
+            (directory / 'shell.qml').write_text('''import QtQuick
+import Quickshell
+import "connectivity" as C
+import "bar" as B
+ShellRoot {
+ B.BarPalette { id: colors }
+ QtObject {
+  id: mock
+  property bool ready: true
+  property bool busy: false
+  property string hotspotPassword: ""
+  property var saved: ({})
+  property var network: ({enabled:true, devices:[{path:"/wifi",interface:"wl0",canHotspot:true,connection:"Home"}],savedHotspot:saved})
+  property var last: null
+  signal completed(string action)
+  function request(action,args) { last = {action, args}; }
+  function hideHotspotPassword() { hotspotPassword = ""; }
+ }
+ C.HotspotPage { id: page; width:420; colors:colors; service:mock }
+ function find(item, key, value) {
+  if (item[key] === value) return item;
+  for (const child of item.children) {
+   const found = find(child,key,value);
+   if (found) return found;
+  }
+  return null;
+ }
+ Timer { interval:100; running:true; onTriggered: {
+  const start = find(page,"text","Save and start hotspot");
+  if (!start || start.enabled) throw new Error("Empty setup allowed");
+  find(page,"placeholderText","Hotspot name").text="Test";
+  find(page,"placeholderText","At least 8 characters").text="test-password";
+  if (!start.enabled) throw new Error("Valid setup blocked");
+  start.clicked();
+  if (mock.last.args.password !== "test-password") throw new Error("Missing setup password");
+  mock.saved = {uuid:"existing",ssid:"Test",profile:"/saved"};
+  mock.completed("start-hotspot");
+  if (start.text !== "Start hotspot" || !start.enabled) throw new Error("Cannot restart");
+  start.clicked();
+  const args = mock.last.args;
+  if (mock.last.action !== "start-hotspot" || args.savedUuid !== "existing" || args.password || !args.keepConnection)
+    throw new Error("Restart did not reuse the profile");
+  find(page,"text","Edit").clicked();
+  find(page,"placeholderText","Hotspot name").text="Renamed";
+  start.clicked();
+  if (mock.last.args.ssid !== "Renamed" || mock.last.args.password) throw new Error("Rename lost saved password");
+  console.warn("HOTSPOT_PASS");
+  Qt.quit();
+ } }
+}
+''')
+            result = subprocess.run(['qs', '-p', str(directory)], capture_output=True, text=True, timeout=6)
+            self.assertIn('HOTSPOT_PASS', result.stdout + result.stderr)
+
     def test_hidden_password_is_not_restored_by_late_backend_reply(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
@@ -275,18 +374,18 @@ class LiveConnectivityTests(unittest.TestCase):
             (directory / 'shell.qml').write_text('''import QtQuick
 import Quickshell
 ShellRoot {
- Service { id: service }
- Timer { interval: 100; running: true; onTriggered: {
-  service.active = true;
-  service.allowPasswordReply = true;
-  var reply = JSON.stringify({ok:true, data:{hotspotPassword:"test-password"}});
+ Service { id: service; active: true }
+ Timer { interval: 1; running: service.ready; onTriggered: {
+  service.showHotspotPassword("/saved");
+  if (service.busy || service.operation || service.passwordRequest < 1) throw new Error("Password lookup changed sheet state");
+  var reply = JSON.stringify({id:service.passwordRequest,ok:true, data:{hotspotPassword:"test-password"}});
   service.receive(reply);
   if (service.hotspotPassword !== "test-password") throw new Error("visible password missing");
   service.hideHotspotPassword();
+  service.showHotspotPassword("/saved");
   service.receive(reply);
   if (service.hotspotPassword) throw new Error("hidden password restored");
   service.active = false;
-  service.allowPasswordReply = true;
   service.receive(reply);
   if (service.hotspotPassword) throw new Error("closed panel received a password");
   console.warn("PASSWORD_LIFECYCLE_PASS");
