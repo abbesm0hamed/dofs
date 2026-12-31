@@ -1,11 +1,8 @@
 [
+  // External actions and providers only. Native sheets publish their own actions.
   // Argument arrays only; no shell interpolation. Keep destructive actions out.
   { "id": "terminal", "name": "New terminal", "description": "Open Ghostty", "icon": "utilities-terminal", "keywords": "shell console", "command": ["ghostty"] },
   { "id": "files", "name": "Open home folder", "description": "Files", "icon": "system-file-manager", "keywords": "nautilus directory", "command": ["xdg-open", "~"] },
-  { "id": "audio", "name": "Sound settings", "description": "Devices, application volume and audio routing", "icon": "audio-volume-high", "keywords": "speaker microphone mixer sound", "command": ["qs", "-c", "dofs", "ipc", "call", "audio", "open", "output"] },
-  { "id": "network", "name": "Network settings", "description": "Nearby Wi-Fi, connection status and hotspot", "icon": "preferences-system-network", "keywords": "wifi ethernet internet", "command": ["qs", "-c", "dofs", "ipc", "call", "connectivity", "open", "wifi"] },
-  { "id": "bluetooth", "name": "Bluetooth settings", "description": "Manage Bluetooth devices", "icon": "preferences-system-bluetooth", "keywords": "headphones pairing", "command": ["qs", "-c", "dofs", "ipc", "call", "connectivity", "open", "bluetooth"] },
-  { "id": "hotspot", "name": "Mobile hotspot", "description": "Share this computer’s internet over Wi-Fi", "icon": "network-wireless", "keywords": "tether share wifi password", "command": ["qs", "-c", "dofs", "ipc", "call", "connectivity", "open", "hotspot"] },
   { "id": "mute", "name": "Toggle speaker mute", "description": "Default audio output", "icon": "audio-volume-muted", "keywords": "sound volume", "command": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"] },
   { "id": "mic", "name": "Toggle microphone mute", "description": "Default audio input", "icon": "microphone-sensitivity-muted", "keywords": "privacy recording", "command": ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"] },
   { "id": "lock", "name": "Lock screen", "description": "Lock this session", "icon": "system-lock-screen", "keywords": "privacy quickshell", "command": ["bash", "~/.config/quickshell/dofs/scripts/lock-screen.sh"] },
@@ -13,14 +10,10 @@
 
   // Menus: "menu" runs a provider script that prints one JSON item per line.
   // Each id is reachable from keybinds and the bar via: quickshell-launcher.sh <id>
-  { "id": "power", "name": "Power menu", "description": "Lock, logout, suspend, reboot, shutdown", "icon": "system-shutdown", "keywords": "power off reboot suspend log out", "command": ["qs", "-c", "dofs", "ipc", "call", "power", "open"] },
   { "id": "controls", "name": "System controls", "description": "Idle, night light, notifications, radios", "icon": "applications-system", "keywords": "toggles system", "menu": ["~/.config/niri/scripts/system-controls.sh"] },
   { "id": "settings", "name": "Settings menu", "description": "Audio, display, network, system info", "icon": "preferences-system", "keywords": "configure preferences", "menu": ["~/.config/niri/scripts/settings-menu.sh"] },
-  { "id": "themes", "name": "Theme picker", "description": "Preview and switch session palettes", "icon": "preferences-desktop-display", "keywords": "colors theme switch", "command": ["qs", "-c", "dofs", "ipc", "call", "themes", "open"] },
-  { "id": "wallpapers", "name": "Wallpaper picker", "description": "Workspace and overview backdrop thumbnails", "icon": "preferences-desktop-wallpaper", "keywords": "background image blur overview", "command": ["qs", "-c", "dofs", "ipc", "call", "wallpaper", "open"] },
   { "id": "clipboard", "name": "Clipboard history", "description": "Restore a copied item", "icon": "edit-paste", "keywords": "clipboard paste", "menu": ["~/.config/niri/scripts/clipboard-manager.sh"] },
   { "id": "projects", "name": "Project launcher", "description": "Open a project in a new workspace", "icon": "folder-documents", "keywords": "code workspace dev", "menu": ["~/.config/niri/scripts/project-launcher.sh"] },
   { "id": "binds", "name": "Keybind cheat sheet", "description": "Copy any niri keybind", "icon": "preferences-desktop-keyboard", "keywords": "shortcuts keys help", "menu": ["~/.config/niri/scripts/binds-menu.sh"] },
-  { "id": "notifications", "name": "Notification center", "description": "History, messages and do not disturb", "icon": "preferences-system-notifications", "keywords": "alerts history messages", "command": ["qs", "-c", "dofs", "ipc", "call", "notifications", "open"] },
   { "id": "bar", "name": "Configure status bar", "description": "Edit Quickshell modules, outputs and size (live reload)", "icon": "preferences-desktop-panels", "keywords": "bar status panel quickshell", "command": ["ghostty", "-e", "nvim", "~/.config/quickshell/dofs/bar/config.json"] }
 ]

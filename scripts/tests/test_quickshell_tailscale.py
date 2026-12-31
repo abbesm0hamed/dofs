@@ -252,9 +252,9 @@ class TailscaleWiringTests(unittest.TestCase):
     def test_bar_module_service_and_ipc_are_wired(self):
         config = json.loads((SHELL / "bar/config.json").read_text())
         self.assertIn("tailscale", config["modules"])
-        catalog = (SHELL / "bar/ModuleCatalog.qml").read_text()
+        catalog = (SHELL / "bar/TailscaleLayer.qml").read_text()
         self.assertIn("TailscaleButton {", catalog)
-        self.assertIn("service: root.service.tailscale", catalog)
+        self.assertIn("service: root.service", catalog)
         status = (SHELL / "bar/TailscaleButton.qml").read_text()
         self.assertIn("tailscaleButton.service.dashboard()", status)
         self.assertIn('foreground: state === "running" ? tailscaleButton.palette.green', status)
@@ -262,14 +262,8 @@ class TailscaleWiringTests(unittest.TestCase):
         self.assertIn("iconComponent: Component", status)
         logo = (SHELL / "bar/TailscaleLogo.qml").read_text()
         self.assertIn("connectedPattern: [0, 0, 0, 1, 1, 1, 0, 1, 0]", logo)
-        service = (SHELL / "services/BarService.qml").read_text()
-        self.assertIn('TailscaleService { id: tailscale; enabled: !root.testing && root.has("tailscale") }', service)
         shell = (SHELL / "shell.qml").read_text()
-        self.assertIn('target: "tailscale"', shell)
-        wrapper = (
-            ROOT / "home/dot_config/niri/scripts/executable_quickshell-launcher.sh"
-        ).read_text()
-        self.assertIn("ipc call tailscale ping", wrapper)
+        self.assertIn('TailscaleService { id: vpn; enabled: tailscale.enabled }', shell)
 
 
 if __name__ == "__main__":

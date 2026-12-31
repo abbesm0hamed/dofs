@@ -163,12 +163,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('pulseaudio-utils', packages['dnf_packages'])
         self.assertNotIn('pavucontrol', packages['dnf_packages'])
         self.assertIn('pavucontrol', packages['dnf_absent_packages'])
-        for name in ['bar/ModuleCatalog.qml', 'launcher/entries.jsonc']:
+        for name in ['audio/AudioLayer.qml', 'launcher/entries.jsonc']:
             self.assertNotIn('pavucontrol', (SHELL / name).read_text())
         shell = (SHELL / 'shell.qml').read_text()
-        self.assertIn('target: "audio"', shell)
-        self.assertIn('audio: audio', shell)
-        self.assertIn('audio.close()', shell)
+        self.assertIn('Audio.AudioLayer {', shell)
 
     def test_audio_controls_remain_square_and_refresh_does_not_interrupt_editing(self):
         for name in ['Panel.qml', 'Node.qml', 'Choice.qml']:
@@ -183,7 +181,7 @@ class QmlTests(unittest.TestCase):
     def test_hidden_panel_loads_all_tabs_with_live_audio_without_mutating_it(self):
         with tempfile.TemporaryDirectory(prefix='dofs-audio-test-') as temporary:
             directory = Path(temporary)
-            for name in ['audio', 'bar', 'components', 'services']:
+            for name in ['audio', 'bar', 'components', 'layers', 'services']:
                 (directory / name).symlink_to(SHELL / name, target_is_directory=True)
             (directory / 'shell.qml').write_text('''import QtQuick
 import Quickshell

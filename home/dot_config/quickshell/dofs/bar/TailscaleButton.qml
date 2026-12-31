@@ -1,6 +1,6 @@
 import QtQuick
 
-BarButton {
+WidgetButton {
     id: tailscaleButton
     required property var service
     signal showStatus()

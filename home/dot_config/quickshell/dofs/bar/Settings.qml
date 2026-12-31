@@ -4,13 +4,17 @@ import Quickshell.Io
 QtObject {
     id: root
     required property var knownModules
+    property bool initialized: false
     property var config: ({height: 24, font: "Lilex Nerd Font Mono", fontSize: 13, iconSize: 11, outputs: [], showTitle: false, modules: knownModules})
     property string error: ""
     property FileView file: FileView {
         path: Qt.resolvedUrl("config.json")
         watchChanges: true
         onFileChanged: reload()
-        onLoadFailed: root.error = "Cannot read bar/config.json; retaining last valid options"
+        onLoadFailed: {
+            root.error = "Cannot read bar/config.json; retaining last valid options";
+            root.initialized = true;
+        }
         onLoaded: {
             try {
                 var c = JSON.parse(text());
@@ -27,6 +31,7 @@ QtObject {
                 root.config = c;
                 root.error = "";
             } catch (e) { root.error = String(e); console.warn("Bar config:", e); }
+            root.initialized = true;
         }
     }
 }

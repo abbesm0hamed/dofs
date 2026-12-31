@@ -82,12 +82,12 @@ class IdleTests(unittest.TestCase):
         self.assertIn("respectInhibitors: true", service)
         self.assertIn("IdleInhibitor {", (SHELL / "bar/Bar.qml").read_text())
         self.assertIn(
-            "IdleService { id: idle; active: !root.testing }",
-            (SHELL / "services/BarService.qml").read_text(),
+            "IdleService { id: idlePolicy; active: !ui.testing }",
+            (SHELL / "shell.qml").read_text(),
         )
         self.assertNotIn("pgrep", service)
         self.assertNotIn("CommandStatus", service)
-        self.assertIn('target: "idle"', (SHELL / "shell.qml").read_text())
+        self.assertIn('key: "idle"', (SHELL / "bar/IdleLayer.qml").read_text())
 
 
 class BarTests(unittest.TestCase):
@@ -234,8 +234,7 @@ class BarTests(unittest.TestCase):
                 binds,
             )
             self.assertIn(
-                '"command": ["qs", "-c", "dofs", "ipc", "call", "power", "open"]',
-                (SHELL / "launcher/entries.jsonc").read_text(),
+                'key: "power"', (SHELL / "power/PowerLayer.qml").read_text(),
             )
 
     def test_active_shell_has_no_legacy_bar_dependencies(self):
@@ -342,7 +341,7 @@ class BarTests(unittest.TestCase):
             binary.write_text("""#!/usr/bin/env python3
 import json, os, sys
 with open(os.environ['CALLS'], 'a') as log: log.write(json.dumps(sys.argv[1:]) + '\\n')
-if os.environ.get('STALE_IPC') == '1' and sys.argv[-2:] == ['notifications', 'ping']: print('Target not found.')
+if os.environ.get('STALE_IPC') == '1' and sys.argv[-2:] == ['layers', 'ping']: print('Target not found.')
 elif sys.argv[-1] == 'ping': print('ready')
 elif os.environ.get('FAIL_IPC') == '1': print('error: handler unavailable')
 """)
@@ -365,12 +364,8 @@ elif os.environ.get('FAIL_IPC') == '1': print('error: handler unavailable')
                 timeout=10,
             )
             self.assertEqual(start.returncode, 0, start.stderr)
-            self.assertTrue(
-                all(
-                    json.loads(line)[-1] == "ping"
-                    for line in log.read_text().splitlines()
-                )
-            )
+            self.assertEqual([json.loads(line)[-2:] for line in log.read_text().splitlines()],
+                             [["layers", "ping"]])
             toggle = subprocess.run(
                 ["bash", str(WRAPPER), "--bar-toggle"],
                 env=env,
@@ -389,8 +384,8 @@ elif os.environ.get('FAIL_IPC') == '1': print('error: handler unavailable')
             )
             self.assertEqual(notifications.returncode, 0, notifications.stderr)
             self.assertEqual(
-                json.loads(log.read_text().splitlines()[-1])[-2:],
-                ["notifications", "toggle"],
+                json.loads(log.read_text().splitlines()[-1])[-3:],
+                ["layers", "activate", "notifications"],
             )
             failed = subprocess.run(
                 ["bash", str(WRAPPER), "--bar-toggle"],
@@ -479,7 +474,7 @@ elif args[-1] == 'ping':
                     )
                     self.assertEqual(state.read_text(), "running")
                     self.assertIn(
-                        ["-c", "dofs", "ipc", "call", "audio", "ping"], commands
+                        ["-c", "dofs", "ipc", "call", "layers", "ping"], commands
                     )
                     self.assertNotIn("dofs-lock", str(commands))
 
@@ -878,11 +873,19 @@ ShellRoot {
                         self.fail("Quickshell exited: " + "".join(logs))
                 else:
                     self.fail("No QML readiness: " + "".join(logs))
-                self.assertEqual(ipc("launcher", "ping"), "ready")
-                self.assertEqual(ipc("audio", "ping"), "ready")
+                for target in ("layers", "launcher", "audio", "connectivity", "bar",
+                               "wallpaper", "dock", "notifications", "tailscale", "idle"):
+                    self.assertEqual(ipc(target, "ping"), "ready", target)
+                layers = json.loads(ipc("layers", "status"))
+                self.assertEqual(layers["error"], "")
+                self.assertEqual(layers["active"], "")
+                self.assertEqual(set(layers["widgets"]), set(json.loads(
+                    (config / "bar/config.json").read_text())["modules"]))
+                self.assertTrue({"themes", "power", "wallpapers", "wifi", "network",
+                                 "bluetooth", "hotspot", "audio", "notifications"} <= set(layers["routes"]))
+                self.assertEqual(set(layers["actions"]), {"themes", "power", "wallpapers", "network",
+                                 "bluetooth", "hotspot", "audio", "notifications"})
                 self.assertFalse(json.loads(ipc("audio", "status"))["opened"])
-                self.assertEqual(ipc("bar", "ping"), "ready")
-                self.assertEqual(ipc("tailscale", "ping"), "ready")
                 first = wait_status(
                     lambda s: s["niri"]
                     and s["workspaces"]

@@ -364,9 +364,9 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("ImageMagick", packages["dnf_packages"])
         shell = (SHELL / "shell.qml").read_text()
         self.assertIn('import "wallpaper" as Wallpaper', shell)
-        self.assertIn("wallpapers: wallpaper", shell)
+        self.assertIn("Wallpaper.WallpaperLayer {", shell)
         self.assertIn(
-            '"wallpaper", "open"', (SHELL / "launcher/entries.jsonc").read_text()
+            'target: "wallpaper"', (SHELL / "wallpaper/WallpaperLayer.qml").read_text()
         )
         setter = (
             ROOT / "home/dot_config/niri/scripts/executable_wallpaper.sh"
@@ -387,7 +387,7 @@ class QmlTests(unittest.TestCase):
     def test_both_images_load_and_watch_repeated_atomic_updates(self):
         with tempfile.TemporaryDirectory(prefix="dofs-wallpaper-test-") as temporary:
             directory = Path(temporary)
-            for name in ["wallpaper", "bar", "components", "services"]:
+            for name in ["wallpaper", "bar", "components", "layers", "services"]:
                 (directory / name).symlink_to(SHELL / name, target_is_directory=True)
             config = directory / "config"
             backgrounds = config / "backgrounds"

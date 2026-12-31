@@ -2,181 +2,86 @@
 //@ pragma IconTheme Yaru
 import Quickshell
 import Quickshell.Io
-import "launcher"
+import "layers"
+import "services"
+import "components"
 import "bar"
 import "dock"
-import "connectivity" as Connectivity
+import "launcher"
 import "audio" as Audio
+import "connectivity" as Connectivity
 import "notifications" as Notifications
-import "wallpaper" as Wallpaper
-import "theme" as Themes
 import "power" as Power
-import "components"
+import "theme" as Themes
+import "wallpaper" as Wallpaper
 
 ShellRoot {
-    id: shell
+    // Session lifetime: exactly one provider, even with no bar outputs.
+    Commands { id: exec }
+    NiriService { id: compositor; watchEvents: true }
+    IdleService { id: idlePolicy; active: !ui.testing }
+    SystemStats { id: stats; commands: exec }
+    TailscaleService { id: vpn; enabled: tailscale.enabled }
     BarPalette { id: colors }
-    DockHost { id: dock; palette: colors }
+    Settings { id: options; knownModules: Object.keys(features.widgets) }
+    BarContext { id: ui; palette: colors; settings: options.config; initialized: options.initialized }
     SheetController {
         id: sheets
         palette: colors
-        niri: bar.service.niri
+        niri: compositor
         barHeight: bar.shown ? bar.options.height : 0
     }
-    Launcher { id: launcher; controller: sheets }
-    Connectivity.Host { id: connectivity; controller: sheets }
-    Audio.Host { id: audio; controller: sheets }
-    Notifications.Host { id: notificationHost; controller: sheets }
-    Wallpaper.Host { id: wallpaper; controller: sheets }
-    Themes.Picker { id: themes; controller: sheets }
-    Power.Panel { id: power; controller: sheets }
 
-    readonly property var entries: ({
-        notifications: notificationHost, audio: audio, wallpapers: wallpaper,
-        themes: themes, power: power
-    })
-    function route(entry, toggle) {
-        if (entry === "network" || entry === "wifi") connectivity.open("wifi");
-        else if (entry === "bluetooth" || entry === "hotspot") connectivity.open(entry);
-        else if (Object.prototype.hasOwnProperty.call(entries, entry)) {
-            if (toggle) entries[entry].toggle();
-            else entries[entry].open();
-        } else if (entry) launcher.openEntry(entry);
-        else launcher.toggle();
+    // Compose dependencies by reference. Only widget instances are per output.
+    LayerSet {
+        id: features
+        Audio.VisualizerLayer { bar: ui; commands: exec; mixer: sound.sheet }
+        MediaLayer { bar: ui }
+        FingerprintLayer { bar: ui; commands: exec }
+        UpdatesLayer { id: updates; bar: ui; commands: exec }
+        WidgetLayer {
+            key: "tray"
+            bar: ui
+            widget: Tray { palette: colors; panel: parent.panel; iconSize: ui.settings.iconSize }
+        }
+        MonitoringLayer { bar: ui; sampler: stats; commands: exec }
+        BrightnessLayer { bar: ui; sampler: stats }
+        Audio.AudioLayer { id: sound; bar: ui; controller: sheets }
+        Connectivity.ConnectivityLayer { bar: ui; controller: sheets }
+        TailscaleLayer { id: tailscale; bar: ui; service: vpn; commands: exec }
+        BatteryLayer { bar: ui; onOpenControls: launcher.openEntry("controls") }
+        ProfileLayer { bar: ui }
+        Notifications.NotificationLayer { id: notificationHost; bar: ui; controller: sheets }
+        IdleLayer { bar: ui; service: idlePolicy }
+        Power.PowerLayer { bar: ui; controller: sheets }
+        ClockLayer { bar: ui }
+        PrayerLayer { bar: ui; commands: exec }
+        Themes.ThemeLayer { controller: sheets }
+        Wallpaper.WallpaperLayer { controller: sheets }
     }
+
+    DockHost { palette: colors }
+    Launcher { id: launcher; controller: sheets; features: features }
     BarHost {
         id: bar
+        niri: compositor
+        idle: idlePolicy
+        sampler: stats
         palette: colors
-        notifications: notificationHost.service
-        onOpenEntry: entry => shell.route(entry, true)
-    }
-
-    IpcHandler {
-        target: "bar"
-        function ping(): string { return "ready"; }
-        function toggle(): void { bar.shown = !bar.shown; }
-        function show(): void { bar.shown = true; }
-        function hide(): void { bar.shown = false; }
-        function refresh(): void { bar.service.updates.refresh(); }
-        function status(): string {
-            return JSON.stringify({shown: bar.shown, niri: bar.service.niri.connected,
-                workspaces: bar.service.niri.state.workspaces, stats: bar.service.stats,
-                options: bar.options, theme: bar.paletteColors, configError: bar.configError});
+        settings: options
+        catalog: features.widgets
+        onRefresh: updates.refresh()
+        onOpenEntry: entry => {
+            if (!entry) launcher.toggle();
+            else if (!features.dispatch(entry, true)) launcher.openEntry(entry);
         }
     }
-
     IpcHandler {
-        target: "launcher"
-        function ping(): string { return "ready"; }
-        function open(): void { launcher.open(); }
-        function toggle(): void { launcher.toggle(); }
-        function close(): void { launcher.close(); }
-        function openEntry(id: string): void { shell.route(id, false); }
-    }
-
-    IpcHandler {
-        target: "power"
-        function open(): void { power.open(); }
-        function close(): void { power.close(); }
-        function toggle(): void { power.toggle(); }
-    }
-    IpcHandler {
-        target: "themes"
-        function open(): void { themes.open(); }
-        function close(): void { themes.close(); }
-        function toggle(): void { themes.toggle(); }
-    }
-    IpcHandler {
-        target: "dock"
-        function ping(): string { return "ready"; }
-        function toggle(): void { dock.shown = !dock.shown; }
-        function show(): void { dock.shown = true; }
-        function hide(): void { dock.shown = false; }
-        function status(): string {
-            return JSON.stringify({shown: dock.shown, error: dock.configError,
-                options: dock.options, palette: dock.paletteColors});
-        }
-    }
-
-    IpcHandler {
-        target: "connectivity"
-        function ping(): string { return "ready"; }
-        function open(section: string): void { connectivity.open(section); }
-        function close(): void { connectivity.close(); }
-        function status(): string {
-            return JSON.stringify({opened: connectivity.opened, tab: connectivity.tab,
-                ready: connectivity.service.ready, busy: connectivity.service.busy,
-                error: connectivity.service.error});
-        }
-    }
-
-    IpcHandler {
-        target: "audio"
-        function ping(): string { return "ready"; }
-        function open(section: string): void { audio.open(section); }
-        function close(): void { audio.close(); }
-        function toggle(): void { audio.toggle(); }
-        function status(): string {
-            return JSON.stringify({opened: audio.opened, tab: audio.tab, ready: audio.service.ready,
-                loaded: audio.service.loaded, busy: audio.service.busy, error: audio.service.error});
-        }
-    }
-
-    IpcHandler {
-        target: "idle"
-        function ping(): string { return "ready"; }
-        function toggle(): void { bar.service.idle.toggle(); }
-        function inhibited(): bool { return bar.service.idle.inhibited; }
-        function status(): string {
-            return JSON.stringify({inhibited: bar.service.idle.inhibited,
-                enabled: bar.service.idle.timersEnabled, error: bar.service.idle.error});
-        }
-    }
-
-    IpcHandler {
-        target: "tailscale"
-        function ping(): string { return "ready"; }
-        function toggle(): void { bar.service.tailscale.toggle(); }
-        function up(): void { bar.service.tailscale.up(); }
-        function down(): void { bar.service.tailscale.down(); }
-        function copy(): void { bar.service.tailscale.copyIp(); }
-        function refresh(): void { bar.service.tailscale.refresh(); }
-        function status(): string {
-            var service = bar.service.tailscale;
-            return JSON.stringify({value: service.value, busy: service.busy, error: service.error});
-        }
-    }
-
-    IpcHandler {
-        target: "wallpaper"
-        function ping(): string { return "ready"; }
-        function open(): void { wallpaper.open(); }
-        function close(): void { wallpaper.close(); }
-        function toggle(): void { wallpaper.toggle(); }
-        function restore(): void { wallpaper.service.apply(["--restore"]); }
-        function status(): string {
-            return JSON.stringify({opened: wallpaper.opened, busy: wallpaper.service.busy,
-                error: wallpaper.service.error || wallpaper.service.renderError,
-                state: wallpaper.service.state, surfaces: wallpaper.service.surfaces});
-        }
-    }
-
-    IpcHandler {
-        target: "notifications"
-        function ping(): string { return "ready"; }
-        function open(): void { notificationHost.open(); }
-        function close(): void { notificationHost.close(); }
-        function toggle(): void { notificationHost.toggle(); }
-        function toggleDnd(): void { notificationHost.service.toggleDnd(); }
-        function dnd(): bool { return notificationHost.service.dnd; }
-        function dismissPopups(): void { notificationHost.service.dismissPopups(); }
-        function markRead(): void { notificationHost.service.markRead(); }
-        function clear(): void { notificationHost.service.clear(); }
-        function status(): string {
-            var service = notificationHost.service;
-            return JSON.stringify({opened: notificationHost.opened, dnd: service.dnd,
-                unread: service.unreadCount, count: service.entries.length,
-                loaded: service.loaded, error: service.error});
+        target: "layers"
+        function ping(): string { return features.error || "ready"; }
+        function status(): string { return features.status(); }
+        function activate(key: string): void {
+            if (!features.shortcut(key)) launcher.openEntry(key);
         }
     }
 }

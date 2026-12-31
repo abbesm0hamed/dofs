@@ -121,14 +121,13 @@ import "bar"
 import "notifications" as Notifications
 ShellRoot {
     IdleService { id: idleService; active: false; sleepIntegration: false }
-    QtObject { id: service; property var idle: idleService }
     BarPalette { id: colors }
-    Settings { id: barSettings; knownModules: Object.keys(catalog.entries) }
-    ModuleCatalog { id: catalog; service: service; palette: colors; settings: barSettings.config }
+    BarContext { id: ui; palette: colors; settings: ({modules: ["idle"], height: 24, font: "Inter", fontSize: 13, iconSize: 11}) }
+    IdleLayer { id: layer; bar: ui; service: idleService }
     Item {
         width: 800; height: 24
-        Loader { id: first; sourceComponent: catalog.entries.idle }
-        Loader { id: second; sourceComponent: catalog.entries.idle }
+        Loader { id: first; sourceComponent: layer.widget }
+        Loader { id: second; sourceComponent: layer.widget }
     }
     Notifications.Settings { id: settings }
     Notifications.Service { id: notifications; settings: settings }

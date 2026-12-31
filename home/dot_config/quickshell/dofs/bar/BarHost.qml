@@ -1,34 +1,44 @@
 import QtQuick
 import Quickshell
-import "../services"
+import Quickshell.Io
 
 Scope {
     id: root
-    required property var notifications
+    required property var niri
+    required property var idle
+    required property var sampler
+    required property var palette
+    required property var catalog
+    required property Settings settings
     property bool shown: true
     signal openEntry(string entry)
-    property alias service: sharedService
-    property alias options: barSettings.config
-    required property var palette
-    readonly property string configError: barSettings.error || palette.error
+    signal refresh()
+    readonly property var options: settings.config
+    readonly property string configError: settings.error || palette.error
     readonly property var paletteColors: palette.colors
-    readonly property alias catalog: modules.entries
-    Settings { id: barSettings; knownModules: Object.keys(modules.entries) }
-    ModuleCatalog {
-        id: modules
-        settings: barSettings.config
-        service: sharedService
-        palette: root.palette
-        onOpenEntry: entry => root.openEntry(entry)
+
+    IpcHandler {
+        target: "bar"
+        function ping(): string { return "ready"; }
+        function toggle(): void { root.shown = !root.shown; }
+        function show(): void { root.shown = true; }
+        function hide(): void { root.shown = false; }
+        function refresh(): void { root.refresh(); }
+        function status(): string {
+            return JSON.stringify({shown: root.shown, niri: root.niri.connected,
+                workspaces: root.niri.state.workspaces, stats: root.sampler.stats,
+                options: root.options, theme: root.paletteColors, configError: root.configError});
+        }
     }
-    BarService { id: sharedService; modules: barSettings.config.modules; notifications: root.notifications }
+
     Variants {
-        model: Quickshell.screens.filter(s => !barSettings.config.outputs.length || barSettings.config.outputs.indexOf(s.name) >= 0)
+        model: Quickshell.screens.filter(s => !root.options.outputs.length || root.options.outputs.indexOf(s.name) >= 0)
         Bar {
-            service: sharedService
+            niri: root.niri
+            idle: root.idle
             palette: root.palette
-            settings: barSettings.config
-            catalog: modules.entries
+            settings: root.options
+            catalog: root.catalog
             shown: root.shown
             configError: root.configError
             onOpenEntry: entry => root.openEntry(entry)

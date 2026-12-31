@@ -59,7 +59,8 @@ counts are stored. A failed history write does not prevent an app from opening.
 
 ### Actions and menus
 
-`launcher/entries.jsonc` defines searchable actions and menu providers. Comments
+Native sheets publish searchable actions from their [feature layers](quickshell-layers.md).
+`launcher/entries.jsonc` defines external actions and menu providers. Comments
 and trailing commas are accepted. Changes reload live; invalid edits display an
 error and retain the last valid list.
 

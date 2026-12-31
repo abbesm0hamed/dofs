@@ -5,7 +5,8 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
     required property var modelData
-    required property var service
+    required property var niri
+    required property var idle
     required property var palette
     required property var settings
     required property var catalog
@@ -21,10 +22,10 @@ PanelWindow {
     WlrLayershell.namespace: "dofs-bar"
     visible: shown && Quickshell.env("DOFS_BAR_TEST") !== "1"
     color: palette.background
-    readonly property var workspaces: service.niri.workspacesOn(screen.name)
+    readonly property var workspaces: niri.workspacesOn(screen.name)
     IdleInhibitor {
         window: root
-        enabled: root.service.idle.inhibited
+        enabled: root.idle.inhibited
     }
     Row {
         id: left
@@ -42,13 +43,13 @@ PanelWindow {
             onClicked: button => root.openEntry(button === Qt.RightButton ? "" : "binds")
         }
         BarButton {
-            visible: !root.service.niri.connected
+            visible: !root.niri.connected
             width: visible ? implicitWidth : 0
             height: parent.height
             palette: root.palette
             text: "!"
             foreground: root.palette.red
-            tooltip: root.service.niri.streamError || "Connecting to Niri"
+            tooltip: root.niri.streamError || "Connecting to Niri"
         }
         Repeater {
             model: root.workspaces
@@ -67,7 +68,7 @@ PanelWindow {
                 bold: selected || hovered
                 hoverForeground: root.palette.accent
                 foreground: selected ? root.palette.accent : modelData.is_urgent ? root.palette.red : root.palette.muted
-                onClicked: root.service.niri.focusWorkspace(modelData.id)
+                onClicked: root.niri.focusWorkspace(modelData.id)
             }
         }
     }
@@ -77,7 +78,7 @@ PanelWindow {
         anchors.margins: 10
         anchors.verticalCenter: parent.verticalCenter
         visible: root.settings.showTitle && width > 40
-        text: root.service.niri.titleOn(root.screen.name)
+        text: root.niri.titleOn(root.screen.name)
         textFormat: Text.PlainText
         elide: Text.ElideRight
         color: root.palette.muted

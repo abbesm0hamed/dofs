@@ -47,7 +47,7 @@ configurations and do not deploy to `~/.config`.
    make bar-reload
    ```
 
-   Launcher, bar, audio, connectivity, notification, tailscale and idle IPC readiness must succeed. This same idempotent wrapper
+   The wrapper checks `layers ping` once for the composed shell. The same wrapper
    runs at login. Restart the instance after a QML/IPC update; do not rely on
    hot reload to replace a live IPC API. Restart waits for the old instance to
    exit before launching its replacement; `make bar-apply` also waits until
@@ -139,7 +139,8 @@ Configure modules in `bar/config.json`. Scripts and menu providers live under
 
 ## Architecture and validation
 
-`BarHost.qml` owns settings, the module catalog and **one** `BarService`. `Variants` owns
+`shell.qml` wires session services and feature layers together. `BarHost.qml`
+receives the composed widget catalog, settings, and shared services. `Variants` owns
 one `PanelWindow` per eligible screen, including hotplug/removal. Panels use
 the top layer, reserve only their height and do not request keyboard focus.
 `shell.qml` shares one `BarPalette` watcher for `quickshell/dofs/bar/theme.json`
@@ -150,23 +151,9 @@ Theme changes update the bar without restarting the shell.
 
 ### Adding a module or sheet
 
-- **Bar widget:** Define a `Component` in `bar/ModuleCatalog.qml` and add its
-  id to `entries`. `Settings.qml` validates `config.json` against those keys.
-  Add the id to `config.json` where you want it displayed. Keep output-specific
-  UI state inside the component and shared data in `BarService`. For a widget
-  with its own behavior, see `TailscaleButton.qml`.
-- **Sheet:** Use `components/SheetHost.qml` as the root and give its
-  `SheetWindow` a `host` and unique `layerName`. Set `preferredWidth`,
-  `preferredHeight` (zero fills the height), and `initialFocus` as needed.
-  See `power/Panel.qml` for an example. Instantiate the host in `shell.qml`
-  with `controller: sheets` and add its entry id to `entries`. The bar toggles
-  the sheet and `qs -c dofs ipc call launcher openEntry <id>` opens it.
-  Existing sheets need no changes.
-- **Lifetime:** `SheetController` selects the focused output and owns the
-  active host. `SheetWindow` handles placement, keyboard focus, Escape and
-  outside clicks. Bind temporary work to `opened` or start a scan in
-  `onPreparing`. Keep persistent services and wallpaper surfaces outside the
-  window so switching sheets doesn't interrupt them.
+See [Quickshell layers](quickshell-layers.md) for a complete example, lifetimes,
+and how to inject a test double. Use `qs -c dofs ipc call layers status` to
+inspect the running catalog. `bar/config.json` selects and orders its widgets.
 
 ### Services
 

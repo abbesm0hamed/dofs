@@ -52,6 +52,18 @@ Scope {
         }
     }
 
+    IpcHandler {
+        target: "dock"
+        function ping(): string { return "ready"; }
+        function toggle(): void { root.shown = !root.shown; }
+        function show(): void { root.shown = true; }
+        function hide(): void { root.shown = false; }
+        function status(): string {
+            return JSON.stringify({shown: root.shown, error: root.configError,
+                options: root.options, palette: root.paletteColors});
+        }
+    }
+
     DockSettings { id: dockSettings }
     Variants {
         model: Quickshell.screens.filter(s => !dockSettings.config.outputs.length || dockSettings.config.outputs.indexOf(s.name) >= 0)

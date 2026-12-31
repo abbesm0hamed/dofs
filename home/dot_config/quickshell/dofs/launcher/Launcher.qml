@@ -7,16 +7,27 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "../theme"
 import "../components"
+import "../layers"
 import "Search.js" as Search
 
 SheetHost {
     id: root
+    required property LayerSet features
+    IpcHandler {
+        target: "launcher"
+        function ping(): string { return "ready"; }
+        function open(): void { root.open(); }
+        function toggle(): void { root.toggle(); }
+        function close(): void { root.close(); }
+        function openEntry(id: string): void { root.openEntry(id); }
+    }
     property string errorMessage: ""
     property string configError: ""
     property string historyError: ""
     property var historyIds: []
     property bool historyReadAgain: false
-    property var actions: []
+    property var externalActions: []
+    readonly property var actions: features.actions.concat(externalActions.filter(a => !features.catalog.routes[a.id]))
     property var hiddenApps: ({})
     property var actionParent: null
     property var menuParent: null
@@ -91,7 +102,7 @@ SheetHost {
                 name: action.name, description: action.description || "Quick action",
                 searchText: (action.keywords || "") + " " + (action.description || ""),
                 icon: action.icon || "system-run", kind: action.menu ? "menu" : "action",
-                command: action.command, menu: action.menu
+                actionId: action.id, command: action.command, menu: action.menu
             }));
             if (historyIds.length) entries.push({name: "Clear launch history",
                 description: "Forget recently launched apps on this device",
@@ -133,6 +144,7 @@ SheetHost {
     }
     // Open an entry from CLI/IPC without finding its index in the model.
     function openEntry(id) {
+        if (features.dispatch(id, false)) return;
         var entry = actions.find(action => action.id === id);
         if (!entry) { open(); fail("No menu entry: " + id); return; }
         open();
@@ -195,7 +207,7 @@ SheetHost {
             openMenu(entry.name, entry.menu);
         } else if (entry.kind === "info") {
             if (entry.copy) run(["wl-copy", "--", entry.copy], "Copied: " + entry.name);
-        } else {
+        } else if (!entry.actionId || !features.dispatch(entry.actionId, false)) {
             run(entry.command, entry.name);
         }
     }
@@ -270,7 +282,7 @@ SheetHost {
         onFileChanged: reload()
         onLoaded: {
             try {
-                root.actions = Search.parseEntries(text());
+                root.externalActions = Search.parseEntries(text());
                 root.configError = "";
             } catch (error) {
                 root.configError = "Could not load actions: " + error.message;
