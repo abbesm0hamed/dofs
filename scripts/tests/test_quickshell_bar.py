@@ -234,7 +234,7 @@ class BarTests(unittest.TestCase):
                 binds,
             )
             self.assertIn(
-                '"menu": ["~/.config/quickshell/dofs/scripts/power-menu.sh"]',
+                '"command": ["qs", "-c", "dofs", "ipc", "call", "power", "open"]',
                 (SHELL / "launcher/entries.jsonc").read_text(),
             )
 

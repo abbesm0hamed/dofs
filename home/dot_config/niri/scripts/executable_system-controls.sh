@@ -116,4 +116,4 @@ fi
 menu_item "Volume mixer" "Output, microphone and application controls" "audio-volume-high" -- qs -c dofs ipc call audio open output
 menu_item "Settings" "Audio, display, network, info" "preferences-system" --menu "$HOME/.config/niri/scripts/settings-menu.sh"
 menu_item "Lock screen" "Lock this session" "system-lock-screen" -- bash "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/dofs/scripts/lock-screen.sh"
-menu_item "Power menu" "Lock, logout, suspend, reboot" "system-shutdown" --menu "$HOME/.config/quickshell/dofs/scripts/power-menu.sh"
+menu_item "Power menu" "Lock, logout, suspend, reboot" "system-shutdown" -- qs -c dofs ipc call power open

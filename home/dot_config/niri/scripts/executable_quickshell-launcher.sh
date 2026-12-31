@@ -84,9 +84,9 @@ if [[ $entry == --start ]]; then
 elif [[ $entry == --bar-toggle ]]; then
     reply=$(timeout --kill-after=1s 2s qs -c dofs ipc call bar toggle 2>&1) \
         || fail 'Quickshell bar did not respond. Try the shortcut again.'
-elif [[ $entry == themes ]]; then
-    reply=$(timeout --kill-after=1s 2s qs -c dofs ipc call themes toggle 2>&1) \
-        || fail 'Quickshell theme picker did not respond.'
+elif [[ $entry == themes || $entry == power ]]; then
+    reply=$(timeout --kill-after=1s 2s qs -c dofs ipc call "$entry" toggle 2>&1) \
+        || fail "Quickshell $entry sheet did not respond."
 elif [[ $entry == notifications ]]; then
     reply=$(timeout --kill-after=1s 2s qs -c dofs ipc call notifications toggle 2>&1) \
         || fail 'Quickshell notification center did not respond. Restart the shell after updating.'

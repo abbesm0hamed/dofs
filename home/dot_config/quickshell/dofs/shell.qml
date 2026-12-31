@@ -10,35 +10,41 @@ import "audio" as Audio
 import "notifications" as Notifications
 import "wallpaper" as Wallpaper
 import "theme" as Themes
+import "power" as Power
 
 ShellRoot {
-    Launcher { id: launcher; onOpening: { notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); } }
+    Launcher { id: launcher; onOpening: { notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); } }
     DockHost { id: dock }
     Connectivity.Host {
         id: connectivity
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); audio.close(); wallpaper.close(); themes.close(); }
+        onOpening: { launcher.close(); notificationHost.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); }
     }
     Audio.Host {
         id: audio
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); wallpaper.close(); themes.close(); }
+        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); wallpaper.close(); themes.close(); power.close(); }
     }
     Notifications.Host {
         id: notificationHost
         niri: bar.service.niri
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); }
+        onOpening: { launcher.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); power.close(); }
     }
     Wallpaper.Host {
         id: wallpaper
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); themes.close(); }
+        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); themes.close(); power.close(); }
     }
     Themes.Picker {
         id: themes
         barHeight: bar.shown ? bar.options.height : 0
-        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); }
+        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); power.close(); }
+    }
+    Power.Panel {
+        id: power
+        barHeight: bar.shown ? bar.options.height : 0
+        onOpening: { launcher.close(); notificationHost.close(); connectivity.close(); audio.close(); wallpaper.close(); themes.close(); }
     }
     BarHost {
         id: bar
@@ -50,6 +56,7 @@ ShellRoot {
             else if (entry === "audio") audio.toggle();
             else if (entry === "wallpapers") wallpaper.toggle();
             else if (entry === "themes") themes.toggle();
+            else if (entry === "power") power.toggle();
             else if (entry) launcher.openEntry(entry);
             else launcher.toggle();
         }
@@ -80,10 +87,17 @@ ShellRoot {
             else if (id === "audio") audio.open("output");
             else if (id === "wallpapers") wallpaper.open();
             else if (id === "themes") themes.open();
+            else if (id === "power") power.open();
             else launcher.openEntry(id);
         }
     }
 
+    IpcHandler {
+        target: "power"
+        function open(): void { power.open(); }
+        function close(): void { power.close(); }
+        function toggle(): void { power.toggle(); }
+    }
     IpcHandler {
         target: "themes"
         function open(): void { themes.open(); }

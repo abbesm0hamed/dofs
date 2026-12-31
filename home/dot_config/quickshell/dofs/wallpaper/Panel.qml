@@ -20,7 +20,7 @@ PanelWindow {
     visible: opened
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
-    color: "#55000000"
+    color: "#33000000"
     WlrLayershell.namespace: "dofs-wallpaper-picker"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -30,9 +30,9 @@ PanelWindow {
     MouseArea { anchors.fill: parent; onClicked: root.closeRequested() }
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(1000, parent.width - 32)
-        height: Math.min(800, parent.height - root.barHeight - 32)
+        anchors { top: parent.top; right: parent.right; topMargin: root.barHeight + 8; rightMargin: 8 }
+        width: Math.min(760, parent.width - 16)
+        height: Math.min(720, parent.height - root.barHeight - 16)
         color: root.palette.background
         border.width: 1
         border.color: root.palette.border
@@ -41,8 +41,8 @@ PanelWindow {
         Keys.onEscapePressed: root.closeRequested()
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
-            spacing: 16
+            anchors.margins: 18
+            spacing: 12
             Notifications.PanelHeader {
                 Layout.fillWidth: true
                 palette: root.palette
@@ -65,7 +65,7 @@ PanelWindow {
                         spacing: 6
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(140, card.height * 0.2)
+                            Layout.preferredHeight: Math.min(104, card.height * 0.16)
                             color: root.palette.surface
                             clip: true
                             Image {

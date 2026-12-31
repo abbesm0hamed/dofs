@@ -13,7 +13,7 @@
 
   // Menus: "menu" runs a provider script that prints one JSON item per line.
   // Each id is reachable from keybinds and the bar via: quickshell-launcher.sh <id>
-  { "id": "power", "name": "Power menu", "description": "Lock, logout, suspend, reboot, shutdown", "icon": "system-shutdown", "keywords": "power off reboot suspend log out", "menu": ["~/.config/quickshell/dofs/scripts/power-menu.sh"] },
+  { "id": "power", "name": "Power menu", "description": "Lock, logout, suspend, reboot, shutdown", "icon": "system-shutdown", "keywords": "power off reboot suspend log out", "command": ["qs", "-c", "dofs", "ipc", "call", "power", "open"] },
   { "id": "controls", "name": "System controls", "description": "Idle, night light, notifications, radios", "icon": "applications-system", "keywords": "toggles system", "menu": ["~/.config/niri/scripts/system-controls.sh"] },
   { "id": "settings", "name": "Settings menu", "description": "Audio, display, network, system info", "icon": "preferences-system", "keywords": "configure preferences", "menu": ["~/.config/niri/scripts/settings-menu.sh"] },
   { "id": "themes", "name": "Theme picker", "description": "Preview and switch session palettes", "icon": "preferences-desktop-display", "keywords": "colors theme switch", "command": ["qs", "-c", "dofs", "ipc", "call", "themes", "open"] },
