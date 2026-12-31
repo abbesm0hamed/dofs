@@ -272,7 +272,7 @@ class BarTests(unittest.TestCase):
         themes = ROOT / "home/dot_config/themes"
         for palette in themes.glob("*/quickshell-theme.json"):
             colors = json.loads(palette.read_text())
-            self.assertEqual(set(colors), set(mapping))
+            self.assertEqual(set(colors) - {"selectedBorder", "hoverTint"}, set(mapping))
             legacy = dict(
                 re.findall(
                     r"@define-color\s+(\w+)\s+(#[0-9a-fA-F]{6});",
@@ -281,6 +281,10 @@ class BarTests(unittest.TestCase):
             )
             for key, legacy_key in mapping.items():
                 self.assertEqual(colors[key], legacy[legacy_key], (palette, key))
+            if "selectedBorder" in colors:
+                self.assertEqual(colors["selectedBorder"], legacy["ws_focused_border"])
+            if "hoverTint" in colors:
+                self.assertRegex(colors["hoverTint"], r"^#[0-9a-fA-F]{6}$")
         matugen = tomllib.loads(
             (ROOT / "home/dot_config/matugen/config.toml").read_text()
         )
@@ -978,8 +982,15 @@ ShellRoot {
                 theme_path = config / "bar/theme.json"
                 theme = json.loads(theme_path.read_text())
                 theme["background"] = "#123456"
+                theme["selectedBorder"] = "#596579"
+                theme["hoverTint"] = "#7c8594"
                 theme_path.write_text(json.dumps(theme))
                 wait_status(lambda s: s["theme"].get("background") == "#123456")
+                theme_path.write_text(json.dumps(dict(theme, selectedBorder="invalid")))
+                invalid_border = wait_status(lambda s: bool(s["configError"]))
+                self.assertEqual(invalid_border["theme"]["selectedBorder"], theme["selectedBorder"])
+                theme_path.write_text(json.dumps(theme))
+                wait_status(lambda s: not s["configError"])
                 theme_path.write_text("{ invalid palette")
                 invalid_theme = wait_status(lambda s: bool(s["configError"]))
                 self.assertEqual(invalid_theme["theme"]["background"], "#123456")

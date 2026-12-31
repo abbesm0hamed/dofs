@@ -124,7 +124,7 @@ Rectangle {
             Accessible.name: "Search notification history"
             background: Rectangle {
                 color: Qt.alpha(root.palette.surface, 0.5)
-                border.color: search.activeFocus ? root.palette.accent : root.palette.border
+                border.color: search.activeFocus ? (root.palette.selectedBorder ?? root.palette.accent) : root.palette.border
             }
             ActionButton {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 3 }
@@ -156,7 +156,7 @@ Rectangle {
                     background: Rectangle {
                         color: parent.active || parent.hovered ? root.palette.surface : Qt.alpha(root.palette.surface, 0.35)
                         border.width: parent.visualFocus ? 1 : 0
-                        border.color: root.palette.accent
+                        border.color: root.palette.selectedBorder ?? root.palette.accent
                         Rectangle {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                             height: 2

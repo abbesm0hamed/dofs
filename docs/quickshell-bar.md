@@ -147,6 +147,8 @@ the top layer, reserve only their height and do not request keyboard focus.
 across the bar, dock and sheets. Each built-in theme has a
 dedicated `quickshell-theme.json`, copied by `set-theme.sh`; Matugen also writes
 the shell's JSON palette. Invalid palettes retain the last valid colors.
+Themes can optionally set `selectedBorder` and `hoverTint` to soften outlines
+and translucent hover fills independently of accent and text colors.
 Theme changes update the bar without restarting the shell.
 
 ### Adding a module or sheet

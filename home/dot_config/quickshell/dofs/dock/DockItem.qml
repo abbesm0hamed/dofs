@@ -29,7 +29,7 @@ Rectangle {
         && !modelData.windows.some(w => !w.minimized)
     implicitWidth: separator ? 6 : tileSize
     radius: 7
-    color: backgroundShown && hovered && !separator ? Qt.alpha(palette.text, 0.09) : "transparent"
+    color: backgroundShown && hovered && !separator ? Qt.alpha(palette.hoverTint, 0.09) : "transparent"
     readonly property bool hovered: mouse.containsMouse
 
     function tipText() {

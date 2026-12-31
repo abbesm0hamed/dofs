@@ -61,7 +61,7 @@ SheetHost {
                     width: list.width
                     height: 56
                     color: hover.hovered || ListView.isCurrentItem ? root.palette.surface : root.palette.background
-                    border.color: ListView.isCurrentItem ? root.palette.accent : root.palette.border
+                    border.color: ListView.isCurrentItem ? root.palette.selectedBorder : root.palette.border
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.activate(row.index) }
                     RowLayout {

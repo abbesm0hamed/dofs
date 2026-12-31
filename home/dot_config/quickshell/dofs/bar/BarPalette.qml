@@ -10,9 +10,11 @@ QtObject {
     readonly property color background: get("background", "#0d0e11")
     readonly property color surface: get("surface", "#313244")
     readonly property color text: get("text", "#e7e3ff")
+    readonly property color hoverTint: get("hoverTint", text)
     readonly property color muted: get("muted", "#879099")
     readonly property color accent: get("accent", "#7e9cd8")
     readonly property color border: get("border", "#383850")
+    readonly property color selectedBorder: get("selectedBorder", accent)
     readonly property color red: get("red", "#f38ba8")
     readonly property color yellow: get("yellow", "#f9e2af")
     readonly property color green: get("green", "#a6e3a1")
@@ -26,8 +28,10 @@ QtObject {
             try {
                 var result = JSON.parse(text());
                 var keys = ["background", "surface", "text", "muted", "accent", "border", "red", "yellow", "green"];
+                for (const key of ["selectedBorder", "hoverTint"])
+                    if (key in result) keys.push(key);
                 if (keys.some(key => typeof result[key] !== "string" || !/^#[\da-fA-F]{6}$/.test(result[key])))
-                    throw new Error("Expected nine #RRGGBB shell colors");
+                    throw new Error("Expected #RRGGBB shell colors");
                 root.colors = result;
                 root.error = "";
             } catch (error) {

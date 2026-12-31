@@ -471,7 +471,7 @@ SheetHost {
                             background: Rectangle {
                                 radius: 0
                                 color: root.filter === modelData ? Qt.alpha(theme.text, 0.07)
-                                    : filterButton.hovered ? Qt.alpha(theme.text, 0.035) : "transparent"
+                                    : filterButton.hovered ? Qt.alpha(root.palette.colors.hoverTint ?? theme.text, 0.035) : "transparent"
                                 Rectangle {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
@@ -543,9 +543,9 @@ SheetHost {
                         height: 58
                         radius: 0
                         color: list.currentIndex === index ? Qt.alpha(theme.accent, 0.14)
-                            : mouse.containsMouse ? Qt.alpha(theme.text, 0.045) : "transparent"
+                            : mouse.containsMouse ? Qt.alpha(root.palette.colors.hoverTint ?? theme.text, 0.045) : "transparent"
                         border.width: list.currentIndex === index ? 1 : 0
-                        border.color: Qt.alpha(theme.accent, 0.18)
+                        border.color: Qt.alpha(root.palette.colors.selectedBorder ?? theme.accent, 0.18)
                         Accessible.role: Accessible.ListItem
                         Accessible.name: modelData.name + ", " + modelData.description
                         Accessible.selected: list.currentIndex === index

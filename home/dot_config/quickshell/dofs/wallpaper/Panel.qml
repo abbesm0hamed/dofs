@@ -104,7 +104,7 @@ SheetWindow {
             background: Rectangle {
                 color: root.palette.surface
                 border.width: 1
-                border.color: search.activeFocus ? root.palette.accent : root.palette.border
+                border.color: search.activeFocus ? root.palette.selectedBorder : root.palette.border
                 radius: 0
             }
             Keys.onDownPressed: { grid.forceActiveFocus(); grid.currentIndex = Math.max(0, grid.currentIndex); }
@@ -155,7 +155,7 @@ SheetWindow {
                     color: tile.hovered || tile.selected ? root.palette.surface : "transparent"
                     border.width: 1
                     border.color: tile.selected || (grid.activeFocus && grid.currentIndex === tile.index)
-                        ? root.palette.accent : tile.hovered ? root.palette.border : "transparent"
+                        ? root.palette.selectedBorder : tile.hovered ? root.palette.border : "transparent"
                     radius: 0
                 }
                 contentItem: Column {

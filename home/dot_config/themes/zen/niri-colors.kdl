@@ -2,8 +2,9 @@
 layout {
     background-color "#0e1116"
     border {
-        active-color "#7c8594"
-        inactive-color "#4a5468"
+        width 1
+        active-color "#505a6c"
+        inactive-color "#252b36"
         urgent-color "#9ca3af"
     }
 }

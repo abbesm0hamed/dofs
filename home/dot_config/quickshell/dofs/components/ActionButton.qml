@@ -24,7 +24,7 @@ Button {
         radius: 0
         color: root.down || root.hovered || root.active ? root.palette.surface : "transparent"
         border.width: root.activeFocus ? 1 : 0
-        border.color: root.palette.accent
+        border.color: root.palette.selectedBorder ?? root.palette.accent
         Behavior on color { ColorAnimation { duration: 100 } }
     }
 }
