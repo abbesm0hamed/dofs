@@ -110,14 +110,16 @@ indicators; `dofs update` calls it after updating.
   Network uses one shared, bounded nmcli snapshot every 10 seconds; click opens
   the connection editor. Device/connection details are in its tooltip.
 - Tailscale: one shared, bounded `tailscale status --json` snapshot every 10
-  seconds; click to connect/disconnect (or open the login URL when needed),
+  seconds; click to open the current device login link or the admin dashboard
+  in a floating Helium window,
   right click to copy the Tailscale IP, middle click to open `tailscale status`
   in Ghostty. Tooltip shows state, DNS name/IPs, exit node, peer summary and
   warnings. Uses Tailscale's own 3x3 dot logo: green connected-pattern dots
   when up, the same pattern in red when disconnected, awaiting login or
   approval, or unavailable, and loading frames while starting/stopping.
-  State changes fall back to `pkexec` when the user is not a Tailscale
-  operator. Hidden when the CLI is not installed.
+  IPC state changes require local Tailscale operator permissions. If no device
+  login link is available yet, run `sudo tailscale up` in a terminal to generate
+  one. Hidden when the CLI is not installed.
 - Battery: native UPower, only shown for a present laptop battery; warning and
   charging colors, time/power tooltip. Click opens system controls.
 - Power profile: native daemon integration; click cycles supported profiles.

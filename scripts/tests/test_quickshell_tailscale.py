@@ -180,15 +180,16 @@ exit 0
             self.fixture(BackendState="NeedsLogin", AuthURL="https://login.tailscale.com/a/abc")
         )
         opened = self.directory / "opened"
-        self.mock("xdg-open", 'printf "%s\\n" "$1" >> "$TAILSCALE_OPENED"\n')
+        self.mock("helium", "exit 0")
+        self.mock("niri", 'printf "%s\\n" "$*" >> "$TAILSCALE_OPENED"\n')
         result = self.run_script(
-            ACTION, "toggle", "needslogin", TAILSCALE_OPENED=str(opened)
+            ACTION, "dashboard", TAILSCALE_OPENED=str(opened)
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "Opened Tailscale login")
         self.assertNotIn("login.tailscale.com", self.run_script(STATUS).stdout)
         self.assertEqual(
-            opened.read_text().splitlines(), ["https://login.tailscale.com/a/abc"]
+            opened.read_text().splitlines(), ["msg action spawn -- helium --app=https://login.tailscale.com/a/abc"]
         )
         self.assertFalse(self.calls.exists())
 
@@ -196,14 +197,15 @@ exit 0
         self.mock_tailscale()
         self.write_fixture({"BackendState": "NeedsLogin"})
         link = "https://login.tailscale.com/a/example"
-        self.mock("xdg-open", 'printf "%s" "$1" > "$TAILSCALE_OPENED"')
+        self.mock("helium", "exit 0")
+        self.mock("niri", 'printf "%s" "$6" > "$TAILSCALE_OPENED"')
         opened = self.directory / "opened"
         result = self.run_script(
             ACTION, "toggle", "needslogin", TAILSCALE_OPENED=str(opened),
             TAILSCALE_FAIL="To authenticate, visit:\n\t" + link + "\ntimed out",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(opened.read_text(), link)
+        self.assertEqual(opened.read_text(), "--app=" + link)
         self.assertNotIn(link, result.stdout + result.stderr)
 
     def test_copy_uses_wl_copy_stdin(self):
@@ -214,36 +216,35 @@ exit 0
         self.assertEqual(result.stdout.strip(), "Copied Tailscale IP")
         self.assertEqual(copied.read_text(), "100.64.0.1")
 
-    def test_permission_failure_falls_back_to_pkexec(self):
+    def test_dashboard_without_login_link(self):
         self.mock_tailscale()
         self.write_fixture(self.fixture())
-        pkexec_calls = self.directory / "pkexec-calls"
-        self.mock(
-            "pkexec",
-            'printf "%s\\n" "$*" >> "$TAILSCALE_PKEXEC_CALLS"\nexit 0\n',
-        )
-        result = self.run_script(
-            ACTION,
-            "toggle",
-            "running",
-            TAILSCALE_FAIL="access denied: cannot operate on tailscaled without being root or operator",
-            TAILSCALE_PKEXEC_CALLS=str(pkexec_calls),
-        )
+        opened = self.directory / "opened"
+        self.mock("helium", "exit 0")
+        self.mock("niri", 'printf "%s" "$6" > "$TAILSCALE_OPENED"')
+        result = self.run_script(ACTION, "dashboard", TAILSCALE_OPENED=str(opened))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "Tailscale disconnected")
-        self.assertEqual(pkexec_calls.read_text().splitlines(), ["tailscale down"])
+        self.assertEqual(opened.read_text(), "--app=https://login.tailscale.com/admin/machines")
+        self.assertFalse(self.calls.exists())
+
+    def test_permission_failure_does_not_elevate(self):
+        self.mock_tailscale()
+        self.mock("pkexec", "exit 0")
+        result = self.run_script(ACTION, "down", TAILSCALE_FAIL="permission denied")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("sudo tailscale down", result.stderr)
+        self.assertEqual(result.stdout, "")
 
     def test_action_error_is_reported_on_stderr(self):
         self.mock_tailscale()
         self.write_fixture(self.fixture())
-        self.mock("pkexec", 'printf "%s\\n" "Request dismissed" >&2\nexit 126\n')
         result = self.run_script(
             ACTION,
             "down",
-            TAILSCALE_FAIL="permission denied",
+            TAILSCALE_FAIL="Daemon unavailable",
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(result.stderr.strip(), "Request dismissed")
+        self.assertEqual(result.stderr.strip(), "Daemon unavailable")
         self.assertEqual(result.stdout, "")
 
 
@@ -255,7 +256,9 @@ class TailscaleWiringTests(unittest.TestCase):
         self.assertIn('"tailscale"', settings.split("knownModules:", 1)[1].split("\n", 1)[0])
         status = (SHELL / "bar/StatusModule.qml").read_text()
         self.assertIn('case "tailscale": return tailscale;', status)
-        self.assertIn("root.service.tailscale.toggle()", status)
+        self.assertIn("root.service.tailscale.dashboard()", status)
+        self.assertIn('foreground: state === "running" ? root.palette.green', status)
+        self.assertIn('lines.push("Warning: " + data.health.join', status)
         self.assertIn("iconComponent: Component", status)
         logo = (SHELL / "bar/TailscaleLogo.qml").read_text()
         self.assertIn("connectedPattern: [0, 0, 0, 1, 1, 1, 0, 1, 0]", logo)

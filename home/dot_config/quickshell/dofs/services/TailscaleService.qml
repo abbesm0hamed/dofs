@@ -29,7 +29,7 @@ Scope {
         actionError = "";
         errorClear.stop();
         busy = true;
-        action.command = ["timeout", "--kill-after=1s", "95s", "bash", actionScript].concat(args);
+        action.command = ["timeout", "--kill-after=1s", "40s", "bash", actionScript].concat(args);
         action.running = true;
     }
     function toggle() {
@@ -42,6 +42,7 @@ Scope {
         }
         runAction(["toggle", state]);
     }
+    function dashboard() { runAction(["dashboard"]); }
     function up() { runAction(["up"]); }
     function down() { runAction(["down"]); }
     function copyIp() {

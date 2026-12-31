@@ -133,6 +133,14 @@ window-rule {
     default-window-height { proportion 0.2; }
 }
 
+// Tailscale device sign-in and admin console in Helium app mode.
+window-rule {
+    match app-id=r#"^chrome-(login|admin)\.tailscale\.com([_-]|$)"#
+    open-floating true
+    default-column-width { proportion 0.65; }
+    default-window-height { proportion 0.75; }
+}
+
 // Monkeytype opened in Helium (--app=https://monkeytype.com) gets the same
 window-rule {
     match app-id=r#"^chrome-monkeytype\.com"#

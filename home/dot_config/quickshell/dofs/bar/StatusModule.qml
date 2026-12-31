@@ -200,13 +200,8 @@ Row {
             id: tailscaleButton
             readonly property var data: root.service.tailscale.value || {}
             readonly property string state: data.state || ""
-            readonly property bool running: state === "running"
             readonly property bool needsLogin: state === "needslogin" || state === "needsmachineauth" || state === "noauth"
             readonly property bool transitional: state === "starting" || state === "stopping" || state === "nostate"
-            readonly property bool unavailable: state === "unavailable"
-            readonly property bool warning: running && data.health && data.health.length > 0
-            readonly property color logoColor: running ? (warning ? root.palette.yellow : root.palette.green)
-                : transitional ? root.palette.yellow : root.palette.red
             function stateLabel(value) {
                 switch (value) {
                 case "running": return "Connected";
@@ -223,11 +218,7 @@ Row {
             }
             function tip() {
                 var lines = ["Tailscale · " + stateLabel(state)];
-                if (data.available === false) {
-                    if (data.error) lines.push(data.error);
-                    return lines.join("\n");
-                }
-                if (unavailable) {
+                if (state === "unavailable") {
                     lines.push(data.error || "Could not read Tailscale status");
                     lines.push("Check that tailscaled is running.");
                     return lines.join("\n");
@@ -247,10 +238,8 @@ Row {
                 if (data.health && data.health.length) lines.push("Warning: " + data.health.join("\n"));
                 if (root.service.tailscale.actionError) lines.push(root.service.tailscale.actionError);
                 if (root.service.tailscale.busy) lines.push("Working…");
-                if (running) lines.push("Left: disconnect · right: copy IP · middle: peer status");
-                else if (needsLogin) lines.push("Left: sign in · middle: peer status");
-                else if (transitional) lines.push("Click to refresh");
-                else lines.push("Left: connect · right: copy IP · middle: peer status");
+                if (needsLogin) lines.push("Left: sign in · middle: peer status");
+                else lines.push("Left: dashboard · right: copy IP · middle: peer status");
                 return lines.join("\n");
             }
             visible: data.available !== false && !!state
@@ -263,10 +252,11 @@ Row {
                     size: root.settings.iconSize
                 }
             }
-            foreground: logoColor
+            foreground: state === "running" ? root.palette.green
+                : transitional ? root.palette.yellow : root.palette.red
             tooltip: tip()
             onClicked: button => {
-                if (button === Qt.LeftButton) root.service.tailscale.toggle();
+                if (button === Qt.LeftButton) root.service.tailscale.dashboard();
                 else if (button === Qt.RightButton) root.service.tailscale.copyIp();
                 else if (button === Qt.MiddleButton) root.command(["ghostty", "--wait-after-command=true", "-e", "tailscale", "status"]);
             }

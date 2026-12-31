@@ -19,11 +19,8 @@ run_tailscale() {
     if [ "$status" -eq 0 ]; then
         return 0
     fi
-    if grep -qiE 'access denied|permission denied|must be root|not root' <<<"$output" \
-        && command -v pkexec >/dev/null 2>&1; then
-        output="$(timeout --kill-after=1s 60s pkexec tailscale "$@" 2>&1)"
-        status=$?
-        if [ "$status" -eq 0 ]; then return 0; fi
+    if grep -qiE 'access denied|permission denied|must be root|not root' <<<"$output"; then
+        fail "Tailscale requires local operator permission. Run sudo tailscale $1 in a terminal."
     fi
     # A logged-out daemon may only generate its login link during `up`.
     if [[ $1 == up ]]; then
@@ -46,32 +43,38 @@ auth_url() {
     jq -r '.AuthURL // empty' <<<"$raw" 2>/dev/null || true
 }
 
-open_login() {
+open_app() {
     [[ $1 =~ ^https://[^[:space:]]+$ ]] || fail "Invalid Tailscale login URL"
-    timeout 5s xdg-open "$1" >/dev/null 2>&1 </dev/null || fail "Could not open Tailscale login"
+    command -v helium >/dev/null || fail "Helium is not installed"
+    timeout 5s niri msg action spawn -- helium "--app=$1" >/dev/null 2>&1 || fail "Could not open Helium"
+}
+
+open_login() {
+    open_app "$1"
     printf '%s\n' "Opened Tailscale login"
     exit 0
 }
 
-case "${1:-}" in
-    toggle)
-        state="${2:-}"
-        case "$state" in
-            running)
-                run_tailscale down
-                printf '%s\n' "Tailscale disconnected"
-                ;;
-            needslogin|needsmachineauth|noauth)
-                url="$(auth_url)"
-                if [[ -n $url ]]; then open_login "$url"; fi
-                run_tailscale up --timeout=10s
-                printf '%s\n' "Tailscale connected"
-                ;;
-            *)
-                run_tailscale up --timeout=10s
-                printf '%s\n' "Tailscale connected"
-                ;;
-        esac
+action="${1:-}"
+if [[ $action == toggle ]]; then
+    case "${2:-}" in
+        running) action=down ;;
+        stopped) action=up ;;
+        needslogin|needsmachineauth|noauth)
+            url="$(auth_url)"
+            if [[ -n $url ]]; then open_login "$url"; fi
+            action=up
+            ;;
+        *) fail "Cannot toggle Tailscale in the current state" ;;
+    esac
+fi
+
+case "$action" in
+    dashboard)
+        url="$(auth_url)"
+        if [[ -n $url ]]; then open_login "$url"; fi
+        open_app "https://login.tailscale.com/admin/machines"
+        printf '%s\n' "Opened Tailscale dashboard"
         ;;
     up)
         run_tailscale up --timeout=10s
@@ -89,6 +92,6 @@ case "${1:-}" in
         printf '%s\n' "Copied Tailscale IP"
         ;;
     *)
-        fail "Usage: tailscale-action.sh {toggle STATE|up|down|copy IP}"
+        fail "Usage: tailscale-action.sh {dashboard|toggle STATE|up|down|copy IP}"
         ;;
 esac
