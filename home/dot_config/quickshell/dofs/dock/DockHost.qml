@@ -4,39 +4,37 @@ import Quickshell.Io
 
 Scope {
     id: root
-    // Shared widget palette: the dock is shell chrome, so it follows the same
-    // theme.json as the bar instead of the app-level palette.
-    // Visibility persists to the state directory so a hidden dock stays hidden
-    // across restarts. stateLoaded gates writes until the saved value is read,
-    // otherwise the startup default would overwrite it.
     property bool shown: true
+    property bool backgroundShown: true
     property bool stateLoaded: false
     readonly property string statePath: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dofs/dock.json"
     property alias options: dockSettings.config
     required property var palette
     readonly property var paletteColors: palette.colors
     readonly property string configError: dockSettings.error
+    readonly property alias entries: apps.entries
 
     function persist() {
-        if (!stateLoaded) return;
-        // Pass the payload and path as positional args so no quoting is needed.
-        writer.command = ["sh", "-c", "mkdir -p -- \"$(dirname -- \"$2\")\" && printf '%s\\n' \"$1\" > \"$2\"",
-            "sh", JSON.stringify({shown: shown}), statePath];
+        if (!stateLoaded || writer.running) return;
+        writer.snapshot = state;
+        writer.command = ["sh", "-c", "mkdir -p -- \"$(dirname -- \"$2\")\" && printf '%s\\n' \"$1\" > \"$2.tmp\" && mv -f -- \"$2.tmp\" \"$2\"",
+            "sh", writer.snapshot, statePath];
         writer.running = true;
     }
 
-    onShownChanged: persist()
+    readonly property string state: JSON.stringify({shown, backgroundShown})
+    onStateChanged: persist()
+    function toggleBackground() { backgroundShown = !backgroundShown; }
 
     FileView {
         id: stateFile
         path: root.statePath
-        watchChanges: true
         printErrors: false
-        onFileChanged: reload()
         onLoaded: {
             try {
                 var saved = JSON.parse(text());
                 if (typeof saved.shown === "boolean") root.shown = saved.shown;
+                if (typeof saved.backgroundShown === "boolean") root.backgroundShown = saved.backgroundShown;
             } catch (e) { console.warn("Dock state:", e); }
             root.stateLoaded = true;
         }
@@ -45,6 +43,9 @@ Scope {
 
     Process {
         id: writer
+        property string snapshot
+        // Coalesce rapid toggles without losing the last change.
+        onExited: if (snapshot !== root.state) root.persist()
         stderr: StdioCollector {
             onStreamFinished: {
                 if (text.trim()) console.warn("Dock state:", text.trim());
@@ -56,21 +57,20 @@ Scope {
         target: "dock"
         function ping(): string { return "ready"; }
         function toggle(): void { root.shown = !root.shown; }
+        function toggleBackground(): void { root.toggleBackground(); }
         function show(): void { root.shown = true; }
         function hide(): void { root.shown = false; }
         function status(): string {
-            return JSON.stringify({shown: root.shown, error: root.configError,
+            return JSON.stringify({shown: root.shown, backgroundShown: root.backgroundShown, error: root.configError,
                 options: root.options, palette: root.paletteColors});
         }
     }
 
     DockSettings { id: dockSettings }
+    DockModel { id: apps; settings: root.options }
     Variants {
-        model: Quickshell.screens.filter(s => !dockSettings.config.outputs.length || dockSettings.config.outputs.indexOf(s.name) >= 0)
-        Dock {
-            palette: root.palette
-            settings: dockSettings.config
-            shown: root.stateLoaded && root.shown
-        }
+        model: Quickshell.env("DOFS_DOCK_TEST") === "1" ? [] : Quickshell.screens.filter(
+            s => !root.options.outputs.length || root.options.outputs.includes(s.name))
+        Dock { host: root }
     }
 }

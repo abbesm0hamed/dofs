@@ -15,6 +15,9 @@ Rectangle {
     // Windows on another output still count, but interactions prefer this
     // screen's windows so a monitor's dock acts on what it shows first.
     required property var targetScreen
+    required property bool backgroundShown
+    required property int tileSize
+    required property DockTip tip
 
     readonly property bool separator: !!modelData && modelData.kind === "separator"
     readonly property string name: modelData ? (modelData.entry ? modelData.entry.name : modelData.id) : ""
@@ -24,13 +27,17 @@ Rectangle {
     readonly property bool active: !!modelData && modelData.windows.some(w => w.activated)
     readonly property bool minimized: !!modelData && modelData.windows.length
         && !modelData.windows.some(w => !w.minimized)
-    readonly property int size: settings.iconSize + settings.padding * 2
-    implicitWidth: separator ? 2 : size
-    implicitHeight: size
+    implicitWidth: separator ? 6 : tileSize
     radius: 7
-    color: hovered && !separator ? Qt.rgba(palette.text.r, palette.text.g, palette.text.b, 0.08) : "transparent"
+    color: backgroundShown && hovered && !separator ? Qt.alpha(palette.text, 0.09) : "transparent"
     readonly property bool hovered: mouse.containsMouse
-    property bool showTip: false
+
+    function tipText() {
+        if (!running) return name;
+        const windows = modelData.windows;
+        return name + "\n" + windows.slice(0, 4).map(w => w.title || "(untitled)").join("\n")
+            + (windows.length > 4 ? "\n…" : "");
+    }
 
     function iconSource(icon) {
         var value = String(icon || "");
@@ -82,22 +89,24 @@ Rectangle {
     }
 
     Rectangle {
-        visible: root.separator
+        visible: root.separator && root.backgroundShown
         anchors.centerIn: parent
-        width: 2
-        height: parent.implicitHeight * 0.55
-        radius: 1
-        color: root.palette.border
+        width: 1
+        height: Math.round(parent.height * 0.5)
+        color: Qt.alpha(root.palette.text, 0.22)
     }
 
     IconImage {
         visible: !root.separator
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -2
+        // Grow upwards so the bottom edge never covers the status marker.
+        transformOrigin: Item.Bottom
         width: root.settings.iconSize
         height: root.settings.iconSize
-        source: root.iconSource(root.modelData && root.modelData.entry ? root.modelData.entry.icon : "")
-        scale: root.hovered ? 1.14 : 1.0
-        opacity: root.minimized ? 0.45 : 1.0
+        source: root.separator ? "" : root.iconSource(root.modelData?.entry?.icon || "")
+        scale: mouse.pressed ? 0.96 : root.hovered ? 1 + Math.min(0.14, 8 / width, (root.tileSize - width) / width) : 1
+        opacity: root.minimized && !root.hovered ? 0.56 : 1
         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 120 } }
     }
@@ -106,12 +115,14 @@ Rectangle {
         visible: !root.separator && root.running
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
-        width: root.active || root.minimized ? 10 : 4
-        height: 3
-        radius: 2
-        color: root.active || root.minimized ? root.palette.accent : root.palette.muted
-        Behavior on width { NumberAnimation { duration: 120 } }
+        anchors.bottomMargin: 1
+        width: root.active ? 14 : 6
+        height: 5
+        radius: 2.5
+        color: root.active ? root.palette.accent : root.palette.muted
+        border.color: Qt.alpha(root.palette.background, 0.9)
+        opacity: root.minimized ? 0.65 : 1
+        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
     }
 
     MouseArea {
@@ -120,40 +131,14 @@ Rectangle {
         enabled: !root.separator
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onEntered: root.tip.begin(root)
+        onExited: root.tip.end(root)
         onClicked: event => {
-            showTip = false;
+            root.tip.end(root);
             if (event.button === Qt.LeftButton) root.activate();
             else if (event.button === Qt.RightButton) root.cycle();
             else root.closeFocused();
-        }
-        onEntered: delay.restart()
-        onExited: { delay.stop(); showTip = false; }
-    }
-
-    Timer { id: delay; interval: 550; onTriggered: showTip = true }
-
-    PopupWindow {
-        anchor.item: root
-        anchor.edges: Edges.Top | Edges.Left
-        anchor.gravity: Edges.Top | Edges.Right
-        visible: showTip && root.visible && !root.separator
-        implicitWidth: Math.min(560, tip.implicitWidth + 20)
-        implicitHeight: tip.implicitHeight + 14
-        color: root.palette.surface
-        Rectangle { anchors.fill: parent; color: "transparent"; border.width: 1; border.color: root.palette.border }
-        Text {
-            id: tip
-            anchors.fill: parent
-            anchors.margins: 7
-            text: root.running
-                ? root.name + "\n" + root.modelData.windows.map(w => w.title || "(untitled)").slice(0, 4).join("\n")
-                    + (root.modelData.windows.length > 4 ? "\n…" : "")
-                : root.name
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            color: root.palette.text
-            font.family: "Inter"
-            font.pixelSize: 11
         }
     }
 }

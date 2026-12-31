@@ -190,14 +190,10 @@ window-rule {
     clip-to-geometry true
 }
 
-// Blur the compact dock surface, including windows directly underneath it.
+// Quickshell supplies the blur region only while the dock glass is visible.
 layer-rule {
     match namespace="^dofs-dock$"
-    geometry-corner-radius 12
     background-effect {
-        blur true
-        saturation 1.15
-        noise 0.01
         xray false
     }
 }
